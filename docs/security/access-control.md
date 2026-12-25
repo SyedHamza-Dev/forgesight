@@ -29,6 +29,11 @@ The replayer has a separate service credential that can only publish events.
 - Known limits: someone who knows an email can block it for 15 minutes, and there is no limit
   across many different emails.
 
+## Implemented so far (M1)
+- `users.manage` and `audit.view` are admin only; checked in the service layer
+  (`identity/permissions.py`). Other rows of the table arrive with their features.
+- Disabling a user ends their sessions. The last active admin cannot be disabled or demoted.
+
 ## Audit entry
 actor, actor type, action, resource type and id, outcome (allowed / denied / failed), timestamp (UTC),
 request id. No passwords, tokens or document contents. The application can insert and read

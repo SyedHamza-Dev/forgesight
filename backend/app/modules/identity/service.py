@@ -7,7 +7,15 @@ from app.modules.identity.passwords import hash_password
 
 
 def create_user(
-    db: Session, *, email: str, display_name: str, password: str, role: str, actor_type: str
+    db: Session,
+    *,
+    email: str,
+    display_name: str,
+    password: str,
+    role: str,
+    actor_type: str,
+    actor_id: str | None = None,
+    request_id: str | None = None,
 ) -> User:
     """Create a user and audit it in the same transaction. The caller commits."""
     email = email.strip().lower()
@@ -33,6 +41,8 @@ def create_user(
     audit.record(
         db,
         actor_type=actor_type,
+        actor_id=actor_id,
+        request_id=request_id,
         action="user.create",
         outcome="allowed",
         resource_type="user",

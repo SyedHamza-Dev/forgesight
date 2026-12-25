@@ -4,7 +4,7 @@ Advisory maintenance-investigation platform for an air compressor, built as a po
 It replays a public historical dataset (MetroPT-3). It is **not** connected to any real equipment
 and it cannot control anything.
 
-**Status:** M1 in progress (step 1.3: login, sessions, CSRF protection, failed-login limit).
+**Status:** M1 in progress (step 1.4: role permissions, user administration and audit API).
 
 ## Run locally
 Needs Docker Desktop and [uv](https://docs.astral.sh/uv/).

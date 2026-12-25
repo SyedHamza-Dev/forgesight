@@ -5,10 +5,20 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.db import database_is_up
+from app.modules.audit import api as audit_api
+from app.modules.identity import admin_api
 from app.modules.identity import api as identity_api
+from app.modules.identity.permissions import PermissionDenied
 
 app = FastAPI(title="ForgeSight API")
 app.include_router(identity_api.router)
+app.include_router(admin_api.router)
+app.include_router(audit_api.router)
+
+
+@app.exception_handler(PermissionDenied)
+def permission_denied(request: Request, error: PermissionDenied) -> JSONResponse:
+    return JSONResponse({"detail": "You do not have permission to do this."}, status_code=403)
 
 
 @app.middleware("http")

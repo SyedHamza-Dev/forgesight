@@ -5,11 +5,10 @@ import hmac
 import secrets
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select, text
+from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from app.modules.audit import service as audit
-from app.modules.audit.models import AuditEntry
 from app.modules.identity.models import Session as LoginSession
 from app.modules.identity.models import User
 from app.modules.identity.passwords import verify_password
@@ -22,24 +21,6 @@ FAILED_LOGIN_WINDOW = timedelta(minutes=15)
 
 def _digest(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
-
-
-def _too_many_failures(db: Session, email_key: str) -> bool:
-    attempts = select(func.max(AuditEntry.id)).where(
-        AuditEntry.action == "auth.login",
-        AuditEntry.resource_id == email_key,
-        AuditEntry.outcome == "allowed",
-    )
-    failures = db.scalar(
-        select(func.count()).where(
-            AuditEntry.action == "auth.login",
-            AuditEntry.resource_id == email_key,
-            AuditEntry.outcome == "failed",
-            AuditEntry.id > func.coalesce(attempts.scalar_subquery(), 0),
-            AuditEntry.occurred_at > func.now() - FAILED_LOGIN_WINDOW,
-        )
-    )
-    return failures >= MAX_FAILED_LOGINS
 
 
 class TooManyAttempts(Exception):
@@ -71,7 +52,10 @@ def login(
             request_id=request_id,
         )
 
-    if _too_many_failures(db, email_key):
+    failures = audit.failures_since_success(
+        db, action="auth.login", resource_id=email_key, window=FAILED_LOGIN_WINDOW
+    )
+    if failures >= MAX_FAILED_LOGINS:
         log("denied", None)
         raise TooManyAttempts
 
@@ -128,4 +112,12 @@ def logout(db: Session, session: LoginSession, *, request_id: str) -> None:
         action="auth.logout",
         outcome="allowed",
         request_id=request_id,
+    )
+
+
+def revoke_all_sessions(db: Session, user_id: int) -> None:
+    db.execute(
+        update(LoginSession)
+        .where(LoginSession.user_id == user_id, LoginSession.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(UTC))
     )
