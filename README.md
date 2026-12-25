@@ -4,7 +4,7 @@ Advisory maintenance-investigation platform for an air compressor, built as a po
 It replays a public historical dataset (MetroPT-3). It is **not** connected to any real equipment
 and it cannot control anything.
 
-**Status:** M1 in progress (step 1.4: role permissions, user administration and audit API).
+**Status:** M1 in progress (step 1.5a: web app design system).
 
 ## Run locally
 Needs Docker Desktop and [uv](https://docs.astral.sh/uv/).
@@ -19,6 +19,14 @@ uv run python -m app.cli create-admin       # prompts for email, name and passwo
 uv run python -m uvicorn app.main:app --port 8000 --reload   # http://127.0.0.1:8000/docs
 ```
 
+Web app (needs Node.js 22 or later; a second terminal):
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:3000/design shows the design system (development only)
+```
+
 Checks (from `backend/`):
 
 ```bash
@@ -26,6 +34,14 @@ uv run ruff check .
 uv run ruff format --check .
 uv run python -m pytest                      # needs the database
 uv run python -m pytest -m "not integration" # without it
+```
+
+Checks (from `web/`):
+
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
 ```
 
 ## Documents

@@ -1,0 +1,180 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * ForgeSight design tokens. Every colour, radius and shadow in the app comes from here.
+ * Neutrals are a cool grey (hue 255). Teal is the only brand colour and is used sparingly.
+ * Status colours (ok, warning, critical, info) only ever describe status.
+ * "generated" marks AI-written content (M5). Dark mode is planned for M8.
+ */
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  /* Type scale (px): 12 xs, 13 meta, 14 sm (body), 16 base, 20 xl, 24 2xl, 30 3xl. */
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.125rem;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-subtle: var(--subtle);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-brand-text: var(--brand-text);
+
+  --color-ok: var(--ok);
+  --color-ok-subtle: var(--ok-subtle);
+  --color-ok-text: var(--ok-text);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-text: var(--warning-text);
+  --color-critical: var(--critical);
+  --color-critical-subtle: var(--critical-subtle);
+  --color-critical-text: var(--critical-text);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
+  --color-info-text: var(--info-text);
+  --color-generated: var(--generated);
+  --color-generated-subtle: var(--generated-subtle);
+  --color-generated-text: var(--generated-text);
+
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
+
+  --color-sidebar: var(--subtle);
+  --color-sidebar-foreground: var(--foreground);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-accent: var(--accent);
+  --color-sidebar-accent-foreground: var(--foreground);
+  --color-sidebar-primary: var(--primary);
+  --color-sidebar-primary-foreground: var(--primary-foreground);
+  --color-sidebar-ring: var(--ring);
+
+  /* Small, deliberate corners. Nothing in the app is rounder than 8px. */
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
+  --radius-4xl: 8px;
+
+  /* Surfaces are flat. Shadows only lift things that float: menus, dialogs, toasts. */
+  --shadow-xs: 0 1px 1px oklch(0.25 0.01 255 / 0.04);
+  --shadow-sm: 0 1px 2px oklch(0.25 0.01 255 / 0.06);
+  --shadow-md: 0 1px 2px oklch(0.25 0.01 255 / 0.05), 0 6px 16px -4px oklch(0.25 0.02 255 / 0.12);
+  --shadow-lg: 0 1px 2px oklch(0.25 0.01 255 / 0.05), 0 12px 32px -8px oklch(0.25 0.02 255 / 0.18);
+}
+
+:root {
+  --radius: 6px;
+
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.22 0.012 255);
+  --subtle: oklch(0.979 0.003 255);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+
+  --primary: oklch(0.24 0.014 255);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.962 0.004 255);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.962 0.004 255);
+  --muted-foreground: oklch(0.5 0.014 255);
+  --accent: oklch(0.948 0.005 255);
+  --accent-foreground: var(--foreground);
+
+  --border: oklch(0.918 0.005 255);
+  --border-strong: oklch(0.86 0.008 255);
+  --input: oklch(0.88 0.007 255);
+
+  --brand: oklch(0.5 0.085 196);
+  --brand-foreground: oklch(0.99 0 0);
+  --brand-subtle: oklch(0.962 0.018 196);
+  --brand-text: oklch(0.43 0.075 196);
+  --ring: oklch(0.6 0.085 196);
+
+  --ok: oklch(0.6 0.13 155);
+  --ok-subtle: oklch(0.962 0.025 155);
+  --ok-text: oklch(0.42 0.09 155);
+  --warning: oklch(0.75 0.15 72);
+  --warning-subtle: oklch(0.97 0.035 85);
+  --warning-text: oklch(0.47 0.1 60);
+  --critical: oklch(0.58 0.19 27);
+  --critical-subtle: oklch(0.965 0.02 27);
+  --critical-text: oklch(0.47 0.16 27);
+  --info: oklch(0.58 0.13 250);
+  --info-subtle: oklch(0.965 0.017 250);
+  --info-text: oklch(0.45 0.12 255);
+  --generated: oklch(0.56 0.13 295);
+  --generated-subtle: oklch(0.968 0.016 295);
+  --generated-text: oklch(0.45 0.12 295);
+
+  --destructive: var(--critical);
+
+  /*
+   * Chart series, in fixed order. Validated with the dataviz palette checker (light surface,
+   * all pairs): CVD separation >= 14.8, normal-vision >= 16.9, contrast >= 3:1.
+   * Never used for status; alert and failure bands use status tokens with a label.
+   */
+  --series-1: #0094a0;
+  --series-2: #e4672a;
+  --series-3: #4f68d9;
+  --chart-grid: oklch(0.94 0.004 255);
+  --chart-axis: oklch(0.84 0.007 255);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-background text-sm text-foreground;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Numbers that sit in columns or change over time keep a fixed width. */
+@utility numeric {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}

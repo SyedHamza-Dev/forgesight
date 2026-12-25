@@ -1,0 +1,197 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceArea,
+  ReferenceLine,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+
+import { ChartTooltip } from "./chart-tooltip";
+import { formatTick, formatValue } from "./format";
+import { niceScale, timeTicks } from "./scale";
+
+export type Point = { t: number } & Record<string, number | null>;
+
+export type Series = { key: string; name: string; color: string };
+
+export type Band = {
+  from: number;
+  to: number;
+  label: string;
+  /** "alert" is a detected anomaly; "reported" is a failure the operator reported. */
+  tone: "alert" | "reported";
+};
+
+const BAND_FILL = { alert: "var(--critical)", reported: "var(--foreground)" } as const;
+const BAND_OPACITY = { alert: 0.09, reported: 0.06 } as const;
+
+const noop = () => () => {};
+/** False while rendering on the server, true in the browser. */
+function useInBrowser() {
+  return useSyncExternalStore(noop, () => true, () => false);
+}
+const TICK = { fontSize: 11, fill: "var(--muted-foreground)", fontFamily: "var(--font-mono)" };
+
+/**
+ * One y-axis, one unit. Missing readings stay missing: the line breaks instead of
+ * drawing a value nobody measured.
+ */
+export function TimeSeriesChart({
+  data,
+  series,
+  unit,
+  digits = 1,
+  height = 200,
+  domain,
+  threshold,
+  bands = [],
+  syncId,
+  showXAxis = true,
+  label,
+}: {
+  data: Point[];
+  series: Series[];
+  unit: string;
+  digits?: number;
+  height?: number;
+  domain?: [number | "auto", number | "auto"];
+  threshold?: { value: number; label: string };
+  bands?: Band[];
+  syncId?: string;
+  showXAxis?: boolean;
+  /** Accessible summary of what the chart shows. */
+  label: string;
+}) {
+  const inBrowser = useInBrowser();
+  const start = data[0]?.t ?? 0;
+  const end = data[data.length - 1]?.t ?? 0;
+  const values = data.flatMap((p) => series.map((s) => p[s.key])).filter((v): v is number => v !== null && v !== undefined);
+  const y = niceScale(
+    domain?.[0] === "auto" || domain === undefined ? Math.min(...values) : domain[0],
+    domain?.[1] === "auto" || domain === undefined ? Math.max(...values) : domain[1],
+  );
+  const bandAt = (t: number) => bands.filter((b) => t >= b.from && t <= b.to).map((b) => b.label);
+
+  return (
+    <div role="img" aria-label={label}>
+      {/* Recharts builds a store with random IDs, so the chart is drawn in the browser only.
+          The placeholder keeps the same height, so nothing moves when it appears. */}
+      {!inBrowser ? (
+        <div style={{ height }} />
+      ) : (
+        <LineChart
+          data={data}
+          responsive
+          style={{ width: "100%", height }}
+          margin={{ top: 8, right: 12, bottom: showXAxis ? 0 : 6, left: 0 }}
+          syncId={syncId}
+        >
+          <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
+          <XAxis
+            dataKey="t"
+            type="number"
+            scale="time"
+            domain={[start, end]}
+            ticks={timeTicks(start, end)}
+            interval={0}
+            tickFormatter={(t: number) => formatTick(t, end - start)}
+            tick={TICK}
+            tickLine={false}
+            axisLine={{ stroke: "var(--chart-axis)" }}
+            hide={!showXAxis}
+            height={showXAxis ? 24 : 0}
+          />
+          <YAxis
+            width={48}
+            domain={y.domain}
+            ticks={y.ticks}
+            interval={0}
+            tickFormatter={(v: number) => formatValue(v, y.digits)}
+            tick={TICK}
+            tickLine={false}
+            axisLine={false}
+          />
+          {bands.map((band) => (
+            <ReferenceArea
+              key={`${band.tone}-${band.from}`}
+              x1={band.from}
+              x2={band.to}
+              fill={BAND_FILL[band.tone]}
+              fillOpacity={BAND_OPACITY[band.tone]}
+              stroke="none"
+            />
+          ))}
+          {threshold ? (
+            <ReferenceLine
+              y={threshold.value}
+              stroke="var(--muted-foreground)"
+              strokeWidth={1.5}
+              strokeDasharray="6 4"
+              label={{
+                value: `${threshold.label} ${formatValue(threshold.value, digits)}`,
+                position: "insideBottomLeft",
+                fontSize: 11,
+                fill: "var(--muted-foreground)",
+              }}
+            />
+          ) : null}
+          <Tooltip
+            isAnimationActive={false}
+            cursor={{ stroke: "var(--border-strong)", strokeWidth: 1 }}
+            content={({ active, label: time }) =>
+              active && typeof time === "number" ? (
+                <ChartTooltip
+                  time={time}
+                  unit={unit}
+                  digits={digits}
+                  rows={series.map((s) => ({
+                    name: s.name,
+                    color: s.color,
+                    value: data.find((p) => p.t === time)?.[s.key] ?? null,
+                  }))}
+                  within={bandAt(time)}
+                />
+              ) : null
+            }
+          />
+          {series.map((s) => (
+            <Line
+              key={s.key}
+              type="linear"
+              dataKey={s.key}
+              name={s.name}
+              stroke={s.color}
+              strokeWidth={2}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              dot={false}
+              activeDot={{ r: 4, fill: s.color, stroke: "var(--background)", strokeWidth: 2 }}
+              connectNulls={false}
+              isAnimationActive={false}
+            />
+          ))}
+        </LineChart>
+      )}
+      {bands.length ? (
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 px-3 pt-2 text-xs text-muted-foreground" aria-label="Shaded windows">
+          {[...new Map(bands.map((b) => [b.label, b])).values()].map((b) => (
+            <li key={b.label} className="flex items-center gap-1.5">
+              <span
+                aria-hidden
+                className="size-2.5 rounded-xs ring-1 ring-inset ring-border-strong"
+                style={{ background: `color-mix(in oklch, ${BAND_FILL[b.tone]} ${BAND_OPACITY[b.tone] * 300}%, transparent)` }}
+              />
+              {b.label}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
