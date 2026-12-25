@@ -4,11 +4,32 @@ Advisory maintenance-investigation platform for an air compressor, built as a po
 It replays a public historical dataset (MetroPT-3). It is **not** connected to any real equipment
 and it cannot control anything.
 
-**Status:** M0 (design). No application code yet.
+**Status:** M1 in progress (step 1.1: backend skeleton and database).
+
+## Run locally
+Needs Docker Desktop and [uv](https://docs.astral.sh/uv/).
+
+```bash
+cp .env.example .env        # then set a password in both places
+docker compose --env-file .env -f infra/docker/compose.yaml up -d --wait
+cd backend
+uv sync
+uv run python -m uvicorn app.main:app --port 8000   # http://127.0.0.1:8000/health
+```
+
+Checks (from `backend/`):
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run python -m pytest                      # needs the database
+uv run python -m pytest -m "not integration" # without it
+```
 
 ## Documents
 - [Blueprint](docs/blueprint.md) (original vision; ADRs take precedence where they differ)
 - [Milestones](docs/milestones.md)
+- [Cross-cutting requirements](docs/requirements.md)
 - [System overview](docs/architecture/system-overview.md)
 - [Event contract](docs/architecture/event-contract.md)
 - [Dataset exploration plan](docs/data/dataset-exploration-plan.md)
