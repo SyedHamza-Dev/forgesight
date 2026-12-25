@@ -1,60 +1,18 @@
 """Integration tests against a throwaway database next to the development one."""
 
 import pytest
-from alembic import command
 from alembic.autogenerate import compare_metadata
-from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
-from sqlalchemy import create_engine, select, text
-from sqlalchemy.engine import make_url
+from sqlalchemy import select, text
 from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
 from app.db import Base
 from app.modules.assets.models import Machine
 from app.modules.audit.models import AuditEntry
 from app.modules.identity import service as identity
 
-pytestmark = pytest.mark.integration
-
-TEST_DATABASE = "forgesight_test"
-
-
-def _test_url(url: str) -> str:
-    return make_url(url).set(database=TEST_DATABASE).render_as_string(hide_password=False)
-
-
-@pytest.fixture(scope="module")
-def engines():
-    settings = get_settings()
-    owner_url = settings.migration_database_url.get_secret_value()
-    app_url = settings.database_url.get_secret_value()
-
-    admin = create_engine(owner_url, isolation_level="AUTOCOMMIT")
-    with admin.connect() as connection:
-        connection.execute(text(f"DROP DATABASE IF EXISTS {TEST_DATABASE} WITH (FORCE)"))
-        connection.execute(text(f"CREATE DATABASE {TEST_DATABASE}"))
-
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setenv("MIGRATION_DATABASE_URL", _test_url(owner_url))
-        patch.setenv("DATABASE_URL", _test_url(app_url))
-        get_settings.cache_clear()
-        config = Config("alembic.ini")
-        command.upgrade(config, "head")
-        # The migration must also be reversible.
-        command.downgrade(config, "base")
-        command.upgrade(config, "head")
-    get_settings.cache_clear()
-
-    owner = create_engine(_test_url(owner_url))
-    app = create_engine(_test_url(app_url))
-    yield owner, app
-    owner.dispose()
-    app.dispose()
-    with admin.connect() as connection:
-        connection.execute(text(f"DROP DATABASE {TEST_DATABASE} WITH (FORCE)"))
-    admin.dispose()
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("clean_tables")]
 
 
 def test_models_match_migrations(engines):

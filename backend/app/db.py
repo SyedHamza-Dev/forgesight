@@ -1,9 +1,10 @@
 import logging
+from collections.abc import Iterator
 from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, Session
 
 from app.config import get_settings
 
@@ -21,6 +22,12 @@ def get_engine() -> Engine:
         pool_pre_ping=True,
         connect_args={"connect_timeout": 3},
     )
+
+
+def get_db() -> Iterator[Session]:
+    """One database session per request. The caller commits."""
+    with Session(get_engine()) as db:
+        yield db
 
 
 def database_is_up() -> bool:

@@ -20,6 +20,15 @@ The replayer has a separate service credential that can only publish events.
 - Machine scoping applies to lists, detail, documents and tool calls.
 - Investigations run with the caller's permissions, never a system account.
 
+## Sessions and login
+- A session ends after 8 hours, after 30 minutes without use, at logout, or when the user is disabled.
+- Cookies are Secure and SameSite=Strict; the session cookie is HttpOnly. Only token hashes are stored.
+- State-changing requests need the session's CSRF token in `X-CSRF-Token`. Login accepts JSON only.
+- 5 failed logins for one email within 15 minutes block that email until the window passes.
+- The audit log records a hash of the typed email, never the text.
+- Known limits: someone who knows an email can block it for 15 minutes, and there is no limit
+  across many different emails.
+
 ## Audit entry
 actor, actor type, action, resource type and id, outcome (allowed / denied / failed), timestamp (UTC),
 request id. No passwords, tokens or document contents. The application can insert and read
