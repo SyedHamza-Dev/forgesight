@@ -4,16 +4,18 @@ Advisory maintenance-investigation platform for an air compressor, built as a po
 It replays a public historical dataset (MetroPT-3). It is **not** connected to any real equipment
 and it cannot control anything.
 
-**Status:** M1 in progress (step 1.1: backend skeleton and database).
+**Status:** M1 in progress (step 1.2: database tables, restricted role, first admin).
 
 ## Run locally
 Needs Docker Desktop and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-cp .env.example .env        # then set a password in both places
+cp .env.example .env        # then replace both placeholder passwords
 docker compose --env-file .env -f infra/docker/compose.yaml up -d --wait
 cd backend
 uv sync
+uv run python -m alembic upgrade head       # create tables and the application role
+uv run python -m app.cli create-admin       # prompts for email, name and password
 uv run python -m uvicorn app.main:app --port 8000   # http://127.0.0.1:8000/health
 ```
 
