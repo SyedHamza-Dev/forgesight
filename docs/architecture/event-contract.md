@@ -1,6 +1,7 @@
-# Telemetry event contract (proposal, schema_version 1)
+# Telemetry event contract (schema_version 1)
 
-Column names and units must be verified against the downloaded CSV before M2.
+Column names and units were verified against the downloaded CSV on 2026-12-26
+(`docs/data/exploration-report.md`).
 
 ```json
 {
@@ -30,4 +31,26 @@ Values above are placeholders, not dataset rows.
 - Unknown fields and non-finite numbers are rejected.
 - Invalid events go to a rejected-events table with the reason.
 - Ordering is not guaranteed; consumers order by `event_time`. `machine_id` is the future Kafka key.
-- The CSV column spelled `DV_eletric` (to verify) maps to `dv_electric`.
+- One event per CSV row (about every 10 seconds of dataset time). The unnamed first CSV column is
+  not sent.
+
+## CSV mapping
+
+| CSV column | Event field | Unit or values |
+|---|---|---|
+| `timestamp` | `event_time` | `2020-02-01 00:00:00`, no time zone; sent as UTC |
+| `TP2` | `readings.tp2_bar` | bar |
+| `TP3` | `readings.tp3_bar` | bar |
+| `H1` | `readings.h1_bar` | bar |
+| `DV_pressure` | `readings.dv_pressure_bar` | bar |
+| `Reservoirs` | `readings.reservoirs_bar` | bar |
+| `Oil_temperature` | `readings.oil_temperature_c` | °C |
+| `Motor_current` | `readings.motor_current_a` | A |
+| `COMP` | `signals.comp` | `0.0` / `1.0` to false / true |
+| `DV_eletric` (spelled so in the file) | `signals.dv_electric` | `0.0` / `1.0` |
+| `Towers` | `signals.towers` | `0.0` / `1.0` |
+| `MPG` | `signals.mpg` | `0.0` / `1.0` |
+| `LPS` | `signals.lps` | `0.0` / `1.0` |
+| `Pressure_switch` | `signals.pressure_switch` | `0.0` / `1.0` |
+| `Oil_level` | `signals.oil_level` | `0.0` / `1.0` |
+| `Caudal_impulses` | `signals.caudal_impulses` | `0.0` / `1.0` |

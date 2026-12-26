@@ -1,0 +1,20 @@
+[project]
+name = "forgesight-experiments"
+version = "0.1.0"
+description = "Dataset exploration and model experiments. Kept apart from the backend's dependencies."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.2",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.8",
+]

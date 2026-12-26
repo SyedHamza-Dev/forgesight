@@ -1,0 +1,47 @@
+# Dataset exploration plan: MetroPT-3
+
+## Source facts (UCI page, checked 2026-12-25)
+- https://archive.ics.uci.edu/dataset/791/metropt+3+dataset
+- License CC BY 4.0. DOI 10.24432/C5VW3R.
+- Citation: Davari, N., Veloso, B., Ribeiro, R., & Gama, J. (2021). MetroPT-3 Dataset. UCI Machine Learning Repository.
+- 1,516,948 instances, 15 features (7 analogue, 8 digital), February to August 2020.
+- Unlabeled. The company's failure reports are listed separately.
+- Zip about 208 MB.
+- The page suggests training on the first month and testing on the rest.
+
+## Reported failures (all "Air leak", "High stress")
+| # | Start | End | Maintenance note on page |
+|---|---|---|---|
+| 1 | 2020-04-18 00:00 | 2020-04-18 23:59 | none |
+| 2 | 2020-05-29 23:30 | 2020-05-30 06:00 | "30Apr at 12:00" (earlier than the failure) |
+| 3 | 2020-06-05 10:00 | 2020-06-07 14:30 | 8 Jun 16:00 |
+| 4 | 2020-07-15 14:30 | 2020-07-15 19:00 | 16 Jul 00:00 |
+
+The page numbers both of the first two rows "#1".
+
+## Access log for test months
+- 2026-12-26 (step 2.1): structure of April to September seen (row counts, gaps with dates,
+  missing values, digital value sets). Sensor values of those months not examined.
+
+## Questions to answer
+Questions 1 to 4 are answered in `exploration-report.md`. Questions 5 and 6 wait for M3.
+1. Real sampling interval. The page says both 1 Hz and 0.1 Hz.
+2. Gaps: how long, how often, near failures?
+3. CSV headers, units, types; duplicated or out-of-order timestamps.
+4. Operating modes (off, offloaded, loaded, start) visible from motor current?
+5. Do sensors change before each reported failure?
+6. Does anything suggest unreported faults or maintenance periods?
+
+## Evaluation protocol (fixed before looking at test results)
+- February: training. March: validation for thresholds and false-alarm rate.
+  April to August: test. Exact boundaries are confirmed after checking gaps.
+- Compare a rule baseline with Isolation Forest.
+- Report per event: detected or not, lead time, false alarms per day, alert duration.
+- No random row splits: neighbouring rows are near-duplicates and would leak.
+
+## Limits to state publicly
+- Four events cannot support statistical claims or supervised failure prediction.
+- One compressor on one train; no claim of transfer to other equipment.
+- Unreported faults would be counted as false alarms.
+- Looking at failure windows during exploration biases design choices. Explore February and March
+  in detail first and record when test windows were opened.

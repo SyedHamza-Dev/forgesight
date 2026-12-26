@@ -4,7 +4,7 @@ Advisory maintenance-investigation platform for an air compressor, built as a po
 It replays a public historical dataset (MetroPT-3). It is **not** connected to any real equipment
 and it cannot control anything.
 
-**Status:** M1 done (sign-in, roles, user admin, audit log, CI). M2 (dataset and replay) next.
+**Status:** M1 done (sign-in, roles, user admin, audit log, CI). M2 in progress: dataset downloaded and explored.
 
 ## Run locally
 Needs Git, Docker Desktop, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself) and
@@ -78,7 +78,8 @@ GitHub Actions runs all of these checks on every push and pull request
 - [Cross-cutting requirements](docs/requirements.md)
 - [System overview](docs/architecture/system-overview.md)
 - [Event contract](docs/architecture/event-contract.md)
-- [Dataset exploration plan](docs/data/dataset-exploration-plan.md)
+- [Dataset exploration plan](docs/data/dataset-exploration-plan.md) and [report](docs/data/exploration-report.md)
+- [M2 plan](docs/plans/m2.md)
 - [Frontend screen map](docs/frontend/screen-map.md)
 - [Access control and audit](docs/security/access-control.md)
 - [Threat model](docs/security/threat-model.md)
