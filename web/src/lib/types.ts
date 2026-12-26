@@ -20,6 +20,25 @@ export type Machine = {
   name: string;
 };
 
+/** As returned by GET /machines: only machines the user may see. */
+export type MachineSummary = Machine & {
+  last_received_at: string | null;
+  stale: boolean;
+};
+
+/** As returned by GET /machines/{id}/latest. Times are ISO 8601 in UTC. */
+export type LatestReading = {
+  machine_id: string;
+  replay_run_id: string;
+  /** Dataset time of the reading (2020). */
+  event_time: string;
+  /** When the reading reached ForgeSight. Freshness is based on this. */
+  received_at: string;
+  stale: boolean;
+  readings: Record<string, number>;
+  signals: Record<string, boolean>;
+};
+
 export const ROLES = ["operator", "engineer", "admin"] as const satisfies readonly Role[];
 
 export const SESSION_COOKIE = "forgesight_session";

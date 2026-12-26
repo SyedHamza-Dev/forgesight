@@ -25,8 +25,8 @@ test("admin sees the Admin section; sign out ends the session", async ({ page })
   await expect(nav.getByRole("link", { name: "Users" })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: "Audit log" })).toBeVisible();
 
-  await nav.getByRole("link", { name: "Home" }).click();
-  await expect(page.getByRole("heading", { name: `Welcome, ${ADMIN.name}` })).toBeVisible();
+  await nav.getByRole("link", { name: "Machines" }).click();
+  await expect(page.getByRole("heading", { name: "Machines" })).toBeVisible();
 
   await page.getByRole("button", { name: new RegExp(ADMIN.name) }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
@@ -37,7 +37,8 @@ test("admin sees the Admin section; sign out ends the session", async ({ page })
 
 test("operator has no Admin section and is refused admin pages", async ({ page }) => {
   await signIn(page, OPERATOR.email);
-  await expect(page.getByRole("heading", { name: `Welcome, ${OPERATOR.name}` })).toBeVisible();
+  // Home leads to the machines list until the overview arrives in M8.
+  await expect(page).toHaveURL("/machines");
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Users" })).toHaveCount(0);
 
   for (const path of ["/admin/users", "/admin/audit"]) {

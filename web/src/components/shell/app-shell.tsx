@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUpDown, Home, LogOut, Menu, ScrollText, Users } from "lucide-react";
+import { ChevronsUpDown, Gauge, LogOut, Menu, ScrollText, Users } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
@@ -22,12 +22,12 @@ import { ApiError, api } from "@/lib/api";
 import { ROLE_TONE } from "@/lib/roles";
 import type { Role, User } from "@/lib/types";
 
-type Item = { href: string; label: string; icon: typeof Home };
+type Item = { href: string; label: string; icon: typeof Gauge };
 type Section = { label: string; roles: Role[]; items: Item[] };
 
 // Showing a link is a convenience. Every page and API call checks permission on the server.
 const SECTIONS: Section[] = [
-  { label: "Workspace", roles: ["operator", "engineer", "admin"], items: [{ href: "/", label: "Home", icon: Home }] },
+  { label: "Workspace", roles: ["operator", "engineer", "admin"], items: [{ href: "/machines", label: "Machines", icon: Gauge }] },
   {
     label: "Admin",
     roles: ["admin"],

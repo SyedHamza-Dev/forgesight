@@ -19,6 +19,9 @@ export class BackendUnavailable extends Error {
 /** The API refused the request for the signed-in user's role (403). */
 export class Forbidden extends Error {}
 
+/** The API found nothing the user may see at this path (404). */
+export class NotFound extends Error {}
+
 /**
  * GET from the API as the signed-in user, from a Server Component. Without a session, or
  * when the API says the session ended, this redirects to sign-in and comes back afterwards.
@@ -40,6 +43,7 @@ export async function serverApi<T>(path: string): Promise<T> {
   }
   if (response.status === 401) redirect(loginUrl(currentPath, { expired: true }));
   if (response.status === 403) throw new Forbidden();
+  if (response.status === 404) throw new NotFound();
   if (!response.ok) throw new BackendUnavailable(response.status);
   return (await response.json()) as T;
 }

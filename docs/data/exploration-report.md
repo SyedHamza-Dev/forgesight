@@ -99,6 +99,13 @@ follows each cycle.
 
 ![Three hours on 2020-02-10](figures/sample-three-hours.png)
 
+**Oil level signal (found while building the machine page, 2026-12-26).** The data description
+says `Oil_level` is active when the oil is below expected values, yet it is `1.0` in 99.79% of the
+445,298 February and March rows. Either the signal is inverted or its meaning differs; it is not
+confirmed. The UI therefore shows the raw state without claiming low oil, and detection in M3
+must not treat it as a low-oil alarm without further evidence. In the same rows `LPS` is active in
+0.12% and `COMP` in 88.17%.
+
 ### 5 and 6. Sensor changes before failures; unreported faults
 Not examined in this step, on purpose (see "What was looked at").
 
@@ -117,3 +124,4 @@ Not examined in this step, on purpose (see "What was looked at").
 - Four reported failures, all air leaks; too few for statistical claims.
 - The data description's current levels do not match the data, so mode thresholds come from the
   data itself.
+- The meaning of the oil level signal is unconfirmed (see section 4).
