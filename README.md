@@ -4,7 +4,17 @@ Advisory maintenance-investigation platform for an air compressor, built as a po
 It replays a public historical dataset (MetroPT-3). It is **not** connected to any real equipment
 and it cannot control anything.
 
-**Status:** M1 done (sign-in, roles, user admin, audit log, CI). M2 in progress: dataset downloaded and explored.
+**Status:** M1 done (sign-in, roles, user admin, audit log, CI). M2 done: the dataset is replayed
+through an ingest API and a worker into Postgres, and the web app shows the compressor's latest
+readings and trend charts. Next: M3, anomaly detection and alerts.
+
+## Data
+[MetroPT-3](https://archive.ics.uci.edu/dataset/791/metropt+3+dataset) by Davari, Veloso, Ribeiro
+and Gama, UCI Machine Learning Repository, CC BY 4.0: one compressor of a metro train, February to
+August 2020, readings about every 10 seconds. Limits that matter for any claim made here: about
+18% of the period has no data, only four failures are reported (all air leaks), the oil level
+signal's meaning is unconfirmed, and the current levels in the data description do not match the
+data. Details: [exploration report](docs/data/exploration-report.md).
 
 ## Run locally
 Needs Git, Docker Desktop, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself) and

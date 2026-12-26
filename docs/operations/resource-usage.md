@@ -22,6 +22,28 @@ Manager "memory") and `docker stats`; one reading, not an average.
 Not included: the browser tab and the editor. The whole machine had 2.8 GB free at the time,
 with other applications open.
 
+## M2 (2026-12-26)
+
+Same machine and development mode, now with the worker and a replay at `--speed 60` running, the
+machine page open (refreshing every 10 s), and about 50,000 readings stored. One reading.
+Windows trims working sets when memory is short (2.0 GB was free), so private bytes are given
+too; they are closer to what a process holds.
+
+| Part | Working set | Private |
+|---|---|---|
+| Postgres container (`docker stats`, limit 512 MB) | 199 MB | |
+| WSL virtual machine (`vmmemWSL`, includes Postgres) | 709 MB | |
+| Docker Desktop processes | about 260 MB | |
+| Backend: `uvicorn --reload` (reloader and server) | 98 MB | 99 MB |
+| Worker (`python -m app.worker`) | 58 MB | 62 MB |
+| Replayer (`python -m app.replayer`) | 48 MB | 51 MB |
+| Web: `next dev` (3 Node processes) | 89 MB (trimmed) | 627 MB |
+| **Total for the project** | **about 1.3 GB** | **about 1.8 GB counting `next dev` private** |
+
+Compared with M1: the worker and the replayer are small (about 110 MB together). Postgres grew
+from 63 MB to 199 MB as it caches the readings table, and the WSL machine with it. `next dev`
+remains the largest part.
+
 ## How to measure
 
 ```powershell
@@ -36,5 +58,5 @@ For the backend and web servers, add up the working sets of the process tree tha
 
 - `next dev` is the largest part. A production build (`npm run build`, `npm start`) uses less,
   but it is not the daily workflow.
-- Later milestones add the worker (M2), the model (M3), and an optional local LLM through Ollama
-  (M5). The LLM will be the largest by far, which is why it stays optional (Compose profile).
+- Later milestones add the model (M3) and an optional local LLM through Ollama (M5). The LLM
+  will be the largest by far, which is why it stays optional (Compose profile).
