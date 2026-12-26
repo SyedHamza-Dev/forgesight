@@ -22,6 +22,9 @@ The page numbers both of the first two rows "#1".
 ## Access log for test months
 - 2026-12-26 (step 2.1): structure of April to September seen (row counts, gaps with dates,
   missing values, digital value sets). Sensor values of those months not examined.
+- 2026-12-26 (step 3.1): timestamps of all months checked with `experiments/check_timestamps.py`
+  (steps, duplicates, daylight saving, rows per window, row counts in and before each failure
+  window). Only the index and timestamp columns were read.
 
 ## Questions to answer
 Questions 1 to 4 are answered in `exploration-report.md`. Questions 5 and 6 wait for M3.
@@ -33,11 +36,9 @@ Questions 1 to 4 are answered in `exploration-report.md`. Questions 5 and 6 wait
 6. Does anything suggest unreported faults or maintenance periods?
 
 ## Evaluation protocol (fixed before looking at test results)
-- February: training. March: validation for thresholds and false-alarm rate.
-  April to August: test. Exact boundaries are confirmed after checking gaps.
-- Compare a rule baseline with Isolation Forest.
-- Report per event: detected or not, lead time, false alarms per day, alert duration.
-- No random row splits: neighbouring rows are near-duplicates and would leak.
+Fixed in `docs/ml/evaluation-protocol.md` (step 3.1): February training, March validation,
+April to August test, 5-minute windows, alert and matching rules, chance baseline, and the
+one-time test rule.
 
 ## Limits to state publicly
 - Four events cannot support statistical claims or supervised failure prediction.
