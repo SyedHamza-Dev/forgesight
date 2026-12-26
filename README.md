@@ -34,6 +34,13 @@ The web app sends `/api/*` requests to the backend at `BACKEND_URL` (default
 and `npm start`: the build bakes the proxy target in, and the server reads it for session checks.
 `/design` shows the design system in development only.
 
+Telemetry worker (a third terminal, from `backend/`). It moves events accepted by
+`POST /ingest/events` into stored readings; Ctrl+C finishes the current batch and stops:
+
+```bash
+uv run python -m app.worker
+```
+
 Checks (from `backend/`):
 
 ```bash

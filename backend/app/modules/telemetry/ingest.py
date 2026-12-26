@@ -23,7 +23,7 @@ class Rejection:
     reason: str
 
 
-def _reason(error: ValidationError) -> str:
+def validation_reason(error: ValidationError) -> str:
     # Field paths and messages only: the submitted values stay in the stored payload.
     parts = [
         f"{'.'.join(str(p) for p in e['loc']) or 'event'}: {e['msg']}" for e in error.errors()[:3]
@@ -42,7 +42,7 @@ def ingest(
         try:
             event = TelemetryEvent.model_validate(raw)
         except ValidationError as error:
-            rejections.append(Rejection(index, _reason(error)))
+            rejections.append(Rejection(index, validation_reason(error)))
             continue
         if event.machine_id not in known_machines:
             rejections.append(Rejection(index, "machine_id: unknown machine"))
