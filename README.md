@@ -41,6 +41,21 @@ Telemetry worker (a third terminal, from `backend/`). It moves events accepted b
 uv run python -m app.worker
 ```
 
+Replay the dataset (from `backend/`, with the API and the worker running). Download it first with
+`experiments/download_metropt3.py` ([experiments/README.md](experiments/README.md)). The replayer
+needs an ingest key, shown once when created; keep it out of shell history files and the repository:
+
+```bash
+uv run python -m app.cli create-ingest-key replayer   # prints the key once
+$env:FORGESIGHT_INGEST_KEY = "fs_ingest_..."          # PowerShell; bash: export FORGESIGHT_INGEST_KEY=...
+uv run python -m app.replayer --backfill              # February and March, as fast as possible
+uv run python -m app.replayer --speed 60              # or one dataset minute per real second
+```
+
+Each run gets a new `replay_run_id`. `--from` and `--to` choose dates; data from April 2020 on is
+not replayed until M3 fixes the evaluation protocol. A lost key is revoked with
+`uv run python -m app.cli revoke-ingest-key replayer`.
+
 Checks (from `backend/`):
 
 ```bash
