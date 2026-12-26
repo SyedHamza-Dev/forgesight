@@ -9,11 +9,28 @@ from app.modules.audit import api as audit_api
 from app.modules.identity import admin_api
 from app.modules.identity import api as identity_api
 from app.modules.identity.permissions import PermissionDenied
+from app.modules.telemetry import api as telemetry_api
+
+# Largest request body accepted for ingestion (a full batch of 1,000 events is about 600 KB).
+MAX_INGEST_BODY = 2 * 1024 * 1024
 
 app = FastAPI(title="ForgeSight API")
 app.include_router(identity_api.router)
 app.include_router(admin_api.router)
 app.include_router(audit_api.router)
+app.include_router(telemetry_api.router)
+
+
+@app.middleware("http")
+async def limit_ingest_body(request: Request, call_next):
+    # Checked before the body is read. The server reads exactly Content-Length bytes.
+    if request.url.path.startswith("/ingest") and request.method == "POST":
+        length = request.headers.get("content-length")
+        if length is None or not length.isdigit():
+            return JSONResponse({"detail": "Content-Length is required."}, status_code=411)
+        if int(length) > MAX_INGEST_BODY:
+            return JSONResponse({"detail": "Request body is too large."}, status_code=413)
+    return await call_next(request)
 
 
 @app.exception_handler(PermissionDenied)

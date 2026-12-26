@@ -50,4 +50,9 @@ def engines():
 def clean_tables(engines):
     owner, _ = engines
     with owner.begin() as connection:
-        connection.execute(text("TRUNCATE users, sessions, machine_assignments, audit_log CASCADE"))
+        connection.execute(
+            text(
+                "TRUNCATE users, sessions, machine_assignments, audit_log, service_credentials,"
+                " telemetry_inbox, telemetry_rejected CASCADE"
+            )
+        )

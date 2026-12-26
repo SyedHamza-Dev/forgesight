@@ -4,6 +4,7 @@ from sqlalchemy import create_engine
 import app.modules.assets.models  # noqa: F401
 import app.modules.audit.models  # noqa: F401
 import app.modules.identity.models  # noqa: F401
+import app.modules.telemetry.models  # noqa: F401
 from app.config import get_settings
 from app.db import Base
 
