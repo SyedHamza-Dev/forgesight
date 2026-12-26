@@ -5,6 +5,9 @@ import type { NextConfig } from "next";
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
 
 const nextConfig: NextConfig = {
+  // The browser tests build into their own folder, so they never replace the normal build.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+  devIndicators: { position: "bottom-right" },
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

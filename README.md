@@ -4,7 +4,7 @@ Advisory maintenance-investigation platform for an air compressor, built as a po
 It replays a public historical dataset (MetroPT-3). It is **not** connected to any real equipment
 and it cannot control anything.
 
-**Status:** M1 in progress (step 1.5d: audit log screen).
+**Status:** M1 in progress (step 1.5e: browser tests).
 
 ## Run locally
 Needs Docker Desktop and [uv](https://docs.astral.sh/uv/).
@@ -47,7 +47,12 @@ Checks (from `web/`):
 npx tsc --noEmit
 npm run lint
 npm run build
+npm run test:e2e   # browser tests; needs the database container, uv, and ports 3001 and 8001 free
 ```
+
+The browser tests start their own API (on a throwaway `forgesight_e2e` database, removed
+afterwards) and their own web build, so they do not touch your development data. Locally they use
+the installed Microsoft Edge; elsewhere run `npx playwright install chromium` once.
 
 ## Documents
 - [Blueprint](docs/blueprint.md) (original vision; ADRs take precedence where they differ)
