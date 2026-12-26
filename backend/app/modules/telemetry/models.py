@@ -9,6 +9,7 @@ from sqlalchemy import (
     Double,
     ForeignKey,
     Identity,
+    Index,
     Integer,
     String,
     Text,
@@ -56,6 +57,7 @@ class Reading(Base):
     """One stored sensor reading. The primary key makes a redelivered event a no-op."""
 
     __tablename__ = "readings"
+    __table_args__ = (Index("readings_machine_ingested_idx", "machine_id", "ingested_at"),)
 
     machine_id: Mapped[str] = mapped_column(ForeignKey("machines.id"), primary_key=True)
     replay_run_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

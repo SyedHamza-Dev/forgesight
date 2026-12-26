@@ -8,8 +8,10 @@ from app.db import database_is_up
 from app.modules.audit import api as audit_api
 from app.modules.identity import admin_api
 from app.modules.identity import api as identity_api
+from app.modules.identity.api import Database
 from app.modules.identity.permissions import PermissionDenied
 from app.modules.telemetry import api as telemetry_api
+from app.modules.telemetry import machines_api, queries
 
 # Largest request body accepted for ingestion (a full batch of 1,000 events is about 600 KB).
 MAX_INGEST_BODY = 2 * 1024 * 1024
@@ -19,6 +21,7 @@ app.include_router(identity_api.router)
 app.include_router(admin_api.router)
 app.include_router(audit_api.router)
 app.include_router(telemetry_api.router)
+app.include_router(machines_api.router)
 
 
 @app.middleware("http")
@@ -54,8 +57,17 @@ def validation_error(request: Request, error: RequestValidationError) -> JSONRes
 
 
 @app.get("/health")
-def health(response: Response) -> dict[str, str]:
-    if database_is_up():
-        return {"status": "ok", "database": "ok"}
-    response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-    return {"status": "degraded", "database": "unavailable"}
+def health(response: Response, db: Database) -> dict[str, str | int | None]:
+    if not database_is_up():
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return {"status": "degraded", "database": "unavailable"}
+    # Events waiting for the worker, and when it last ran: a growing inbox with an old
+    # last run means the worker is not running.
+    pipeline = queries.pipeline_state(db)
+    last_run = pipeline.worker_last_run_at
+    return {
+        "status": "ok",
+        "database": "ok",
+        "inbox_pending": pipeline.inbox_pending,
+        "worker_last_run_at": last_run.isoformat() if last_run else None,
+    }

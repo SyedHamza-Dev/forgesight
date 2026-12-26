@@ -34,6 +34,13 @@ The replayer has a separate service credential that can only publish events.
   (`identity/permissions.py`). Other rows of the table arrive with their features.
 - Disabling a user ends their sessions. The last active admin cannot be disabled or demoted.
 
+## Implemented so far (M2)
+- `/machines` lists only the caller's assigned machines; `machines.view_all` (admin) sees all.
+- A machine that is unknown or not assigned gets the same 404 on `/machines/{id}/latest` and
+  `/series`, so a user cannot learn which machines exist. The refusal is audited as
+  `machine.view` denied.
+- The ingest API accepts only an ingest key, never a user session.
+
 ## Audit entry
 actor, actor type, action, resource type and id, outcome (allowed / denied / failed), timestamp (UTC),
 request id. No passwords, tokens or document contents. The application can insert and read

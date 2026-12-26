@@ -7,12 +7,15 @@ from app.modules.identity.models import User
 
 MANAGE_USERS = "users.manage"
 VIEW_AUDIT = "audit.view"
+# Everyone sees the machines assigned to them; roles listed here see every machine.
+VIEW_ALL_MACHINES = "machines.view_all"
 
 # Deny by default: an action is allowed only for the roles listed here.
 # Matrix: docs/security/access-control.md
 ALLOWED_ROLES: dict[str, frozenset[str]] = {
     MANAGE_USERS: frozenset({"admin"}),
     VIEW_AUDIT: frozenset({"admin"}),
+    VIEW_ALL_MACHINES: frozenset({"admin"}),
 }
 
 
@@ -20,9 +23,14 @@ class PermissionDenied(Exception):
     pass
 
 
+def allows(actor: User, action: str) -> bool:
+    """Check without auditing, for choosing what to show rather than refusing a request."""
+    return actor.role in ALLOWED_ROLES.get(action, frozenset())
+
+
 def require(db: Session, actor: User, action: str, *, request_id: str) -> None:
     """Raise PermissionDenied, after committing an audit entry for the refusal."""
-    if actor.role in ALLOWED_ROLES.get(action, frozenset()):
+    if allows(actor, action):
         return
     audit.record(
         db,

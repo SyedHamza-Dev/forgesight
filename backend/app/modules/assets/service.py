@@ -8,6 +8,14 @@ def list_machines(db: Session) -> list[Machine]:
     return list(db.scalars(select(Machine).order_by(Machine.id)))
 
 
+def visible_machines(db: Session, *, user_id: int, sees_all: bool) -> list[Machine]:
+    """Machines a user may see: all of them, or only those assigned to the user."""
+    query = select(Machine).order_by(Machine.id)
+    if not sees_all:
+        query = query.join(MachineAssignment).where(MachineAssignment.user_id == user_id)
+    return list(db.scalars(query))
+
+
 def assignments_by_user(db: Session) -> dict[int, list[str]]:
     result: dict[int, list[str]] = {}
     query = select(MachineAssignment).order_by(MachineAssignment.machine_id)

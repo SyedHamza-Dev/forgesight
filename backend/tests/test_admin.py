@@ -6,11 +6,10 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.main import app
 from app.modules.audit.models import AuditEntry
-from app.modules.identity import service
+from tests.users import PASSWORD, signed_in
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("clean_tables")]
 
-PASSWORD = "a-long-test-password"
 NEW_USER = {
     "email": "new@example.com",
     "display_name": "New",
@@ -39,19 +38,6 @@ def db(engines):
     with Session(app_engine) as session:
         yield session
     app.dependency_overrides.clear()
-
-
-def signed_in(db, role, name=None):
-    """Create a user and return (client logged in as them, user id)."""
-    email = f"{name or role}@example.com"
-    user = service.create_user(
-        db, email=email, display_name=role, password=PASSWORD, role=role, actor_type="cli"
-    )
-    db.commit()
-    client = TestClient(app, base_url="https://testserver")
-    assert client.post("/auth/login", json={"email": email, "password": PASSWORD}).is_success
-    client.headers["X-CSRF-Token"] = client.cookies["forgesight_csrf"]
-    return client, user.id
 
 
 def call(client, method, path, body, user_id=1):
