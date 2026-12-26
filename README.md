@@ -46,7 +46,7 @@ uv run python -m pytest -m "not integration" # without it
 Checks (from `web/`):
 
 ```bash
-npx tsc --noEmit
+npm run typecheck  # generates the Next.js route types, then runs tsc
 npm run lint
 npm run build
 npm run test:e2e   # browser tests; needs the database container, uv, and ports 3001 and 8001 free
