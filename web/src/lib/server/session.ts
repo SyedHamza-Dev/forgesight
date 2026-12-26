@@ -16,26 +16,37 @@ export class BackendUnavailable extends Error {
   }
 }
 
+/** The API refused the request for the signed-in user's role (403). */
+export class Forbidden extends Error {}
+
 /**
- * The signed-in user, checked against the API on every request. Not cached across
- * requests, so a role change or a disabled account takes effect on the next navigation.
- * The API remains the authority: this only decides what to render.
+ * GET from the API as the signed-in user, from a Server Component. Without a session, or
+ * when the API says the session ended, this redirects to sign-in and comes back afterwards.
+ * Never cached: every request is checked by the API, which stays the authority.
  */
-export const getCurrentUser = cache(async (): Promise<User> => {
+export async function serverApi<T>(path: string): Promise<T> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  const path = (await headers()).get("x-forgesight-path") ?? "/";
-  if (!token) redirect(loginUrl(path));
+  const currentPath = (await headers()).get("x-forgesight-path") ?? "/";
+  if (!token) redirect(loginUrl(currentPath));
 
   let response: Response;
   try {
-    response = await fetch(`${BACKEND_URL}/auth/me`, {
+    response = await fetch(`${BACKEND_URL}${path}`, {
       headers: { cookie: `${SESSION_COOKIE}=${token}` },
       cache: "no-store",
     });
   } catch {
     throw new BackendUnavailable();
   }
-  if (response.status === 401) redirect(loginUrl(path, { expired: true }));
+  if (response.status === 401) redirect(loginUrl(currentPath, { expired: true }));
+  if (response.status === 403) throw new Forbidden();
   if (!response.ok) throw new BackendUnavailable(response.status);
-  return (await response.json()) as User;
-});
+  return (await response.json()) as T;
+}
+
+/**
+ * The signed-in user, checked against the API on every request (shared within one render).
+ * Not cached across requests, so a role change or a disabled account takes effect on the
+ * next navigation. This only decides what to render.
+ */
+export const getCurrentUser = cache(() => serverApi<User>("/auth/me"));
