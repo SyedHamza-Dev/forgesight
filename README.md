@@ -4,13 +4,15 @@ Advisory maintenance-investigation platform for an air compressor, built as a po
 It replays a public historical dataset (MetroPT-3). It is **not** connected to any real equipment
 and it cannot control anything.
 
-**Status:** M1 in progress (step 1.5e: browser tests).
+**Status:** M1 done (sign-in, roles, user admin, audit log, CI). M2 (dataset and replay) next.
 
 ## Run locally
-Needs Docker Desktop and [uv](https://docs.astral.sh/uv/).
+Needs Git, Docker Desktop, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself) and
+Node.js 22 or later. About 1.1 GB of RAM while everything runs
+([measurement](docs/operations/resource-usage.md)).
 
 ```bash
-cp .env.example .env        # then replace both placeholder passwords
+cp .env.example .env        # PowerShell: Copy-Item .env.example .env; then replace both placeholder passwords
 docker compose --env-file .env -f infra/docker/compose.yaml up -d --wait
 cd backend
 uv sync
@@ -19,7 +21,7 @@ uv run python -m app.cli create-admin       # prompts for email, name and passwo
 uv run python -m uvicorn app.main:app --port 8000 --reload   # http://127.0.0.1:8000/docs
 ```
 
-Web app (needs Node.js 22 or later; a second terminal):
+Web app (a second terminal):
 
 ```bash
 cd web
@@ -54,6 +56,22 @@ The browser tests start their own API (on a throwaway `forgesight_e2e` database,
 afterwards) and their own web build, so they do not touch your development data. Locally they use
 the installed Microsoft Edge; elsewhere run `npx playwright install chromium` once.
 
+GitHub Actions runs all of these checks on every push and pull request
+([workflow](.github/workflows/ci.yml)).
+
+## Troubleshooting
+- **"An Application Control policy has blocked this file"** (Windows): Smart App Control blocks
+  the launcher programs in `backend/.venv/Scripts`. Run tools as modules, as shown above:
+  `uv run python -m pytest`, `uv run python -m uvicorn ...`, never `uv run pytest`.
+- **Port already in use**: something else listens on 5432, 8000, 3000 (or 3001 and 8001 for the
+  browser tests). Find it with `Get-NetTCPConnection -LocalPort 8000` (PowerShell) and stop it,
+  or use another port.
+- **Health check says `"database": "unavailable"`**: start Docker Desktop, then run the
+  `docker compose ... up -d --wait` line again.
+- **"The ForgeSight API is not responding"** in the web app: the backend is not running on
+  `BACKEND_URL`.
+- **Signed out after a while**: sessions end after 30 minutes without use or 8 hours in total.
+
 ## Documents
 - [Blueprint](docs/blueprint.md) (original vision; ADRs take precedence where they differ)
 - [Milestones](docs/milestones.md)
@@ -63,4 +81,6 @@ the installed Microsoft Edge; elsewhere run `npx playwright install chromium` on
 - [Dataset exploration plan](docs/data/dataset-exploration-plan.md)
 - [Frontend screen map](docs/frontend/screen-map.md)
 - [Access control and audit](docs/security/access-control.md)
+- [Threat model](docs/security/threat-model.md)
+- [Resource usage](docs/operations/resource-usage.md)
 - [Decision records](docs/decisions/)
