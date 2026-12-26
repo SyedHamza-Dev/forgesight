@@ -6,6 +6,7 @@ import { formatUtc } from "@/components/timestamp";
 import { cn } from "@/lib/utils";
 
 import { formatValue } from "./format";
+import { maxKey, minKey } from "./keys";
 import type { Point, Series } from "./time-series-chart";
 
 /**
@@ -20,6 +21,7 @@ export function ChartCard({
   data,
   digits = 1,
   note,
+  band = false,
   children,
 }: {
   title: string;
@@ -29,8 +31,20 @@ export function ChartCard({
   data: Point[];
   digits?: number;
   note?: ReactNode;
+  /** The data holds each series' bucket minimum and maximum: the table shows them too. */
+  band?: boolean;
   children: ReactNode;
 }) {
+  // Average, then minimum and maximum when present, per series.
+  const columns = series.flatMap((s) =>
+    band
+      ? [
+          { key: s.key, label: `${s.name} average` },
+          { key: minKey(s.key), label: `${s.name} min` },
+          { key: maxKey(s.key), label: `${s.name} max` },
+        ]
+      : [{ key: s.key, label: s.name }],
+  );
   const [view, setView] = useState<"chart" | "table">("chart");
 
   return (
@@ -81,9 +95,9 @@ export function ChartCard({
             <thead className="sticky top-0 bg-subtle text-xs text-muted-foreground">
               <tr className="border-b">
                 <th className="h-8 px-4 text-left font-medium">Time (UTC)</th>
-                {series.map((s) => (
-                  <th key={s.key} className="h-8 px-4 text-right font-medium">
-                    {s.name}
+                {columns.map((c) => (
+                  <th key={c.key} className="h-8 px-4 text-right font-medium">
+                    {c.label}
                     {unit ? ` (${unit})` : ""}
                   </th>
                 ))}
@@ -95,10 +109,10 @@ export function ChartCard({
                   <td className="numeric h-8 px-4 text-meta text-muted-foreground">
                     {formatUtc(new Date(p.t))}
                   </td>
-                  {series.map((s) => {
-                    const v = p[s.key];
+                  {columns.map((c) => {
+                    const v = p[c.key];
                     return (
-                      <td key={s.key} className="numeric h-8 px-4 text-right text-meta">
+                      <td key={c.key} className="numeric h-8 px-4 text-right text-meta">
                         {v === null || v === undefined ? (
                           <span className="text-muted-foreground">No data</span>
                         ) : (

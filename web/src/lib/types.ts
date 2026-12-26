@@ -39,6 +39,19 @@ export type LatestReading = {
   signals: Record<string, boolean>;
 };
 
+export type BucketStats = { min: number; max: number; avg: number };
+
+/** As returned by GET /machines/{id}/series. Bucket times are dataset times (2020). */
+export type SeriesResponse = {
+  machine_id: string;
+  replay_run_id: string;
+  start: string;
+  end: string;
+  bucket_seconds: number;
+  /** A bucket without readings has count 0 and readings null: a gap in the data. */
+  buckets: { time: string; count: number; readings: Record<string, BucketStats> | null }[];
+};
+
 export const ROLES = ["operator", "engineer", "admin"] as const satisfies readonly Role[];
 
 export const SESSION_COOKIE = "forgesight_session";

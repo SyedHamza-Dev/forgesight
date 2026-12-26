@@ -18,7 +18,6 @@ from app.modules.telemetry.models import Reading
 router = APIRouter(prefix="/machines", tags=["machines"])
 
 MAX_SPAN = timedelta(days=92)
-DEFAULT_SPAN = timedelta(hours=24)
 MachineId = Annotated[str, Path(max_length=50)]
 
 
@@ -131,10 +130,11 @@ def series(
     start: AwareDatetime | None = None,
     end: AwareDatetime | None = None,
     buckets: Annotated[int, Query(ge=10, le=1000)] = 300,
+    hours: Annotated[int, Query(ge=1, le=MAX_SPAN.days * 24)] = 24,
 ) -> SeriesOut | None:
     """Min, max and average per time bucket, in dataset time; empty buckets mark gaps.
 
-    Without start and end: the last 24 hours of the latest run. Null before any data arrives.
+    Without start and end: the last `hours` of the latest run. Null before any data arrives.
     """
     if start and end and end <= start:
         raise HTTPException(422, "end must be after start.")
@@ -144,6 +144,11 @@ def series(
         raise HTTPException(422, "Give both start and end, or neither.")
     _require_machine(db, principal, request, machine_id)
     found = queries.series(
-        db, machine_id, start=start, end=end, max_buckets=buckets, default_span=DEFAULT_SPAN
+        db,
+        machine_id,
+        start=start,
+        end=end,
+        max_buckets=buckets,
+        default_span=timedelta(hours=hours),
     )
     return SeriesOut.model_validate(found, from_attributes=True) if found else None

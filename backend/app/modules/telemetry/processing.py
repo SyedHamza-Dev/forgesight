@@ -19,6 +19,8 @@ from app.modules.telemetry.models import InboxEvent, Reading, RejectedEvent, Wor
 logger = logging.getLogger(__name__)
 
 BATCH_SIZE = 500
+# One insert carries 20 parameters per reading, and Postgres accepts at most 65,535 per query.
+MAX_BATCH_SIZE = 3000
 MAX_ATTEMPTS = 3
 
 # Problems that belong to one event. Anything else, such as a lost database connection,
@@ -91,6 +93,8 @@ def process_batch(db: Session, limit: int = BATCH_SIZE) -> BatchOutcome:
     SKIP LOCKED lets several workers run at once without taking the same events.
     If the transaction is never committed, every claimed event stays in the inbox.
     """
+    if not 1 <= limit <= MAX_BATCH_SIZE:
+        raise ValueError(f"limit must be between 1 and {MAX_BATCH_SIZE}")
     rows = db.scalars(
         select(InboxEvent).order_by(InboxEvent.id).limit(limit).with_for_update(skip_locked=True)
     ).all()

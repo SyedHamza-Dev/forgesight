@@ -14,7 +14,12 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.db import get_engine
-from app.modules.telemetry.processing import BATCH_SIZE, process_batch, record_heartbeat
+from app.modules.telemetry.processing import (
+    BATCH_SIZE,
+    MAX_BATCH_SIZE,
+    process_batch,
+    record_heartbeat,
+)
 
 logger = logging.getLogger("app.worker")
 
@@ -59,6 +64,8 @@ def main() -> None:
     parser.add_argument("--name", default="telemetry", help="name shown in the heartbeat")
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
     args = parser.parse_args()
+    if not 1 <= args.batch_size <= MAX_BATCH_SIZE:
+        parser.error(f"--batch-size must be between 1 and {MAX_BATCH_SIZE}")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
     stop = threading.Event()

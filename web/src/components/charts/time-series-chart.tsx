@@ -2,9 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 import {
+  Area,
   CartesianGrid,
+  ComposedChart,
   Line,
-  LineChart,
   ReferenceArea,
   ReferenceLine,
   Tooltip,
@@ -14,6 +15,7 @@ import {
 
 import { ChartTooltip } from "./chart-tooltip";
 import { formatTick, formatValue } from "./format";
+import { maxKey, minKey } from "./keys";
 import { niceScale, timeTicks } from "./scale";
 
 export type Point = { t: number } & Record<string, number | null>;
@@ -53,6 +55,7 @@ export function TimeSeriesChart({
   bands = [],
   syncId,
   showXAxis = true,
+  band = false,
   label,
 }: {
   data: Point[];
@@ -65,13 +68,16 @@ export function TimeSeriesChart({
   bands?: Band[];
   syncId?: string;
   showXAxis?: boolean;
+  /** Shade each series' minimum to maximum (from `minKey` and `maxKey`) behind its line. */
+  band?: boolean;
   /** Accessible summary of what the chart shows. */
   label: string;
 }) {
   const inBrowser = useInBrowser();
   const start = data[0]?.t ?? 0;
   const end = data[data.length - 1]?.t ?? 0;
-  const values = data.flatMap((p) => series.map((s) => p[s.key])).filter((v): v is number => v !== null && v !== undefined);
+  const keys = series.flatMap((s) => (band ? [s.key, minKey(s.key), maxKey(s.key)] : [s.key]));
+  const values = data.flatMap((p) => keys.map((k) => p[k])).filter((v): v is number => v !== null && v !== undefined);
   const y = niceScale(
     domain?.[0] === "auto" || domain === undefined ? Math.min(...values) : domain[0],
     domain?.[1] === "auto" || domain === undefined ? Math.max(...values) : domain[1],
@@ -85,7 +91,7 @@ export function TimeSeriesChart({
       {!inBrowser ? (
         <div style={{ height }} />
       ) : (
-        <LineChart
+        <ComposedChart
           data={data}
           responsive
           style={{ width: "100%", height }}
@@ -150,16 +156,42 @@ export function TimeSeriesChart({
                   time={time}
                   unit={unit}
                   digits={digits}
-                  rows={series.map((s) => ({
-                    name: s.name,
-                    color: s.color,
-                    value: data.find((p) => p.t === time)?.[s.key] ?? null,
-                  }))}
+                  rows={series.map((s) => {
+                    const point = data.find((p) => p.t === time);
+                    const low = point?.[minKey(s.key)];
+                    const high = point?.[maxKey(s.key)];
+                    return {
+                      name: s.name,
+                      color: s.color,
+                      value: point?.[s.key] ?? null,
+                      range: band && typeof low === "number" && typeof high === "number" ? [low, high] : undefined,
+                    };
+                  })}
                   within={bandAt(time)}
                 />
               ) : null
             }
           />
+          {band
+            ? series.map((s) => (
+                <Area
+                  key={`${s.key}-band`}
+                  type="linear"
+                  dataKey={(p: Point) => {
+                    const low = p[minKey(s.key)];
+                    const high = p[maxKey(s.key)];
+                    return low === null || high === null ? null : [low, high];
+                  }}
+                  name={`${s.name} range`}
+                  stroke="none"
+                  fill={s.color}
+                  fillOpacity={0.16}
+                  activeDot={false}
+                  connectNulls={false}
+                  isAnimationActive={false}
+                />
+              ))
+            : null}
           {series.map((s) => (
             <Line
               key={s.key}
@@ -176,7 +208,7 @@ export function TimeSeriesChart({
               isAnimationActive={false}
             />
           ))}
-        </LineChart>
+        </ComposedChart>
       )}
       {bands.length ? (
         <ul className="flex flex-wrap gap-x-4 gap-y-1 px-3 pt-2 text-xs text-muted-foreground" aria-label="Shaded windows">

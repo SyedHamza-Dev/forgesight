@@ -168,6 +168,15 @@ def test_series_defaults_to_the_last_day_of_the_latest_run(db, admin):
     assert len(body["buckets"]) <= 301
 
 
+def test_series_without_a_range_covers_the_requested_hours(db, admin):
+    add_readings(db, uuid.uuid4(), [0, 3000, 7200])
+
+    body = admin.get(f"/machines/{MACHINE}/series", params={"hours": 1}).json()
+
+    assert datetime.fromisoformat(body["start"]) == T0 + timedelta(hours=1)
+    assert sum(b["count"] for b in body["buckets"]) == 1
+
+
 @pytest.mark.parametrize(
     "params",
     [
@@ -178,6 +187,8 @@ def test_series_defaults_to_the_last_day_of_the_latest_run(db, admin):
         {"start": "2020-02-01T00:00:00", "end": "2020-02-02T00:00:00"},
         {"buckets": 5},
         {"buckets": 5000},
+        {"hours": 0},
+        {"hours": 3000},
     ],
 )
 def test_series_refuses_bad_ranges(admin, params):

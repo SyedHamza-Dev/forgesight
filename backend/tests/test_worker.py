@@ -11,7 +11,7 @@ from app.modules.identity import service_credentials
 from app.modules.identity.models import ServiceCredential
 from app.modules.telemetry.contract import TelemetryEvent
 from app.modules.telemetry.models import InboxEvent, Reading, RejectedEvent, WorkerHeartbeat
-from app.modules.telemetry.processing import MAX_ATTEMPTS, process_batch
+from app.modules.telemetry.processing import MAX_ATTEMPTS, MAX_BATCH_SIZE, process_batch
 from app.modules.telemetry.publisher import InboxPublisher
 from app.worker import run
 from tests.events import make_event
@@ -135,6 +135,21 @@ def test_two_workers_never_take_the_same_events(app_engine, db, credential_id):
     assert (a.stored + b.stored, a.duplicates + b.duplicates) == (10, 0)
     assert count(db, Reading) == 10
     assert count(db, InboxEvent) == 0
+
+
+def test_largest_allowed_batch_fits_in_one_query_and_larger_is_refused(db, credential_id):
+    queue(
+        db,
+        credential_id,
+        *(
+            make_event(event_time=f"2020-02-01T{i // 3600:02d}:{i // 60 % 60:02d}:{i % 60:02d}Z")
+            for i in range(MAX_BATCH_SIZE)
+        ),
+    )
+
+    assert process(db, limit=MAX_BATCH_SIZE).stored == MAX_BATCH_SIZE
+    with pytest.raises(ValueError):
+        process_batch(db, limit=MAX_BATCH_SIZE + 1)
 
 
 def test_crash_before_commit_loses_nothing(app_engine, db, credential_id):

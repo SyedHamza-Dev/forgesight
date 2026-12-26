@@ -2,6 +2,7 @@ import { Clock, Database, SearchX } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { AutoRefresh } from "@/components/auto-refresh";
 import { FeedStatus } from "@/components/feed-status";
 import { PageHeader } from "@/components/page-header";
 import { Reading } from "@/components/reading";
@@ -20,7 +21,12 @@ import {
   type Measurement,
 } from "@/lib/sensors";
 import { NotFound, serverApi } from "@/lib/server/session";
-import type { LatestReading, MachineSummary } from "@/lib/types";
+import type { LatestReading, MachineSummary, SeriesResponse } from "@/lib/types";
+
+import { type RangeKey, RANGES, Trends, parseRange } from "./trends";
+
+// New readings appear without a reload; the API is asked again at this interval.
+const REFRESH_SECONDS = 10;
 
 export const metadata: Metadata = { title: "Machine" };
 
@@ -92,14 +98,19 @@ function MachineNotFound() {
   );
 }
 
-async function MachineDetail({ id }: { id: string }) {
+async function MachineDetail({ id, range }: { id: string; range: RangeKey }) {
   const machines = await serverApi<MachineSummary[]>("/machines");
   const machine = machines.find((m) => m.id === id);
   if (!machine) return <MachineNotFound />;
 
+  const path = `/machines/${encodeURIComponent(id)}`;
   let latest: LatestReading | null;
+  let series: SeriesResponse | null;
   try {
-    latest = await serverApi<LatestReading | null>(`/machines/${encodeURIComponent(id)}/latest`);
+    [latest, series] = await Promise.all([
+      serverApi<LatestReading | null>(`${path}/latest`),
+      serverApi<SeriesResponse | null>(`${path}/series?hours=${RANGES[range].hours}`),
+    ]);
   } catch (error) {
     // The assignment can be removed between the two requests.
     if (error instanceof NotFound) return <MachineNotFound />;
@@ -108,6 +119,7 @@ async function MachineDetail({ id }: { id: string }) {
 
   return (
     <div className="space-y-6">
+      <AutoRefresh seconds={REFRESH_SECONDS} />
       <PageHeader
         title={machine.name}
         description={
@@ -144,6 +156,7 @@ async function MachineDetail({ id }: { id: string }) {
           <Section title="Motor and oil">
             <Readings items={[MOTOR_CURRENT, OIL_TEMPERATURE]} latest={latest} />
           </Section>
+          {series ? <Trends machineId={machine.id} series={series} range={range} /> : null}
           <Section title="Digital signals">
             <Signals latest={latest} />
           </Section>
@@ -170,12 +183,13 @@ function DetailSkeleton() {
   );
 }
 
-export default async function MachinePage({ params }: PageProps<"/machines/[id]">) {
+export default async function MachinePage({ params, searchParams }: PageProps<"/machines/[id]">) {
   const { id } = await params;
+  const range = parseRange((await searchParams).range);
   return (
     <PageContainer>
       <Suspense fallback={<DetailSkeleton />}>
-        <MachineDetail id={id} />
+        <MachineDetail id={id} range={range} />
       </Suspense>
     </PageContainer>
   );

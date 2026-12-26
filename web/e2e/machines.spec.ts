@@ -56,3 +56,35 @@ test("machines: after a replay, latest values, signals and attribution show", as
   await expect(page.getByRole("link", { name: /MetroPT-3 dataset.*CC BY 4\.0/ })).toBeVisible();
   await expect(page.getByText("Not live equipment")).toBeVisible();
 });
+
+test("machines: trends show charts, a table view and a chosen time range", async ({ page }) => {
+  await signIn(page, ADMIN.email, "/machines/compressor-001");
+  const trends = page.getByRole("region", { name: "Trends" });
+  await expect(trends.getByRole("link", { name: "1 day" })).toHaveAttribute("aria-current", "page");
+  await expect(trends.getByRole("img", { name: /Compressor \(TP2\) and reservoir pressure/ })).toBeVisible();
+  await expect(trends.locator("svg.recharts-surface").first()).toBeVisible();
+
+  // The same numbers as a table: average, minimum and maximum per bucket.
+  const motor = trends.getByRole("region", { name: "Motor current" });
+  await motor.getByRole("button", { name: "Table" }).click();
+  await expect(motor.getByRole("columnheader", { name: "Motor current min (A)" })).toBeVisible();
+  await expect(motor.locator("tbody")).toContainText("3.80");
+  await expect(motor.locator("tbody")).toContainText("5.91");
+
+  await trends.getByRole("link", { name: "6 hours" }).click();
+  await expect(page).toHaveURL(/range=6h/);
+  await expect(trends.getByRole("link", { name: "6 hours" })).toHaveAttribute("aria-current", "page");
+  await expect(trends.getByText(/one point per 72 s/)).toBeVisible();
+});
+
+test("machines: the page asks for new data every 10 seconds", async ({ page }) => {
+  await signIn(page, ADMIN.email, "/machines/compressor-001");
+  await page.getByRole("region", { name: "Trends" }).waitFor();
+
+  // router.refresh() re-requests the page's server components (an RSC request).
+  const refresh = await page.waitForRequest(
+    (r) => r.url().includes("/machines/compressor-001") && r.headers()["rsc"] === "1",
+    { timeout: 15_000 },
+  );
+  expect(refresh.method()).toBe("GET");
+});

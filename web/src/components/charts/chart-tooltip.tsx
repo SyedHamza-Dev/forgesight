@@ -2,7 +2,13 @@ import { formatUtc } from "@/components/timestamp";
 
 import { formatValue } from "./format";
 
-export type TooltipRow = { name: string; value: number | null; color: string };
+export type TooltipRow = {
+  name: string;
+  value: number | null;
+  color: string;
+  /** Lowest and highest reading in the bucket, when the value is an average. */
+  range?: [number, number];
+};
 
 /** Values lead, names follow. A short line key carries series identity. */
 export function ChartTooltip({
@@ -32,6 +38,11 @@ export function ChartTooltip({
               <span className="numeric text-sm font-medium">
                 {formatValue(row.value, digits)}
                 {unit ? <span className="ml-1 text-xs font-normal text-muted-foreground">{unit}</span> : null}
+                {row.range ? (
+                  <span className="ml-2 text-xs font-normal text-muted-foreground">
+                    {formatValue(row.range[0], digits)} to {formatValue(row.range[1], digits)}
+                  </span>
+                ) : null}
               </span>
             )}
             <span className="ml-auto pl-3 text-xs text-muted-foreground">{row.name}</span>
