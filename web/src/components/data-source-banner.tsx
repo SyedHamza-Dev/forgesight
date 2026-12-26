@@ -5,7 +5,7 @@ export function DataSourceBanner() {
   return (
     <div
       role="note"
-      className="flex h-8 shrink-0 items-center justify-center gap-2 border-b bg-subtle px-4 text-meta text-muted-foreground"
+      className="sticky top-0 z-40 flex h-8 shrink-0 items-center justify-center gap-2 border-b bg-subtle px-4 text-meta text-muted-foreground"
     >
       <History className="size-3.5 shrink-0 text-brand-text" aria-hidden />
       <span className="truncate">

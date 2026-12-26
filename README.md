@@ -4,7 +4,7 @@ Advisory maintenance-investigation platform for an air compressor, built as a po
 It replays a public historical dataset (MetroPT-3). It is **not** connected to any real equipment
 and it cannot control anything.
 
-**Status:** M1 in progress (step 1.5a: web app design system).
+**Status:** M1 in progress (step 1.5b: login and app shell).
 
 ## Run locally
 Needs Docker Desktop and [uv](https://docs.astral.sh/uv/).
@@ -24,8 +24,13 @@ Web app (needs Node.js 22 or later; a second terminal):
 ```bash
 cd web
 npm install
-npm run dev        # http://localhost:3000/design shows the design system (development only)
+npm run dev        # http://localhost:3000, sign in with the admin created above
 ```
+
+The web app sends `/api/*` requests to the backend at `BACKEND_URL` (default
+`http://127.0.0.1:8000`). For a production build, set `BACKEND_URL` for both `npm run build`
+and `npm start`: the build bakes the proxy target in, and the server reads it for session checks.
+`/design` shows the design system in development only.
 
 Checks (from `backend/`):
 
