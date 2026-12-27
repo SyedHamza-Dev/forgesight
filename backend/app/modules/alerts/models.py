@@ -28,6 +28,16 @@ class Alert(Base):
         CheckConstraint(
             "detector IN ('rule_baseline', 'isolation_forest')", name="alerts_detector_check"
         ),
+        CheckConstraint(
+            "outcome IN ('fault_found', 'no_fault_found', 'inconclusive')",
+            name="alerts_outcome_check",
+        ),
+        CheckConstraint(
+            "(resolved_at IS NULL) = (resolved_by IS NULL)"
+            " AND (resolved_at IS NULL) = (outcome IS NULL)"
+            " AND (resolved_at IS NULL) = (resolution_note IS NULL)",
+            name="alerts_resolution_check",
+        ),
         # Detection updates an open alert by this key, so rescoring never duplicates it.
         UniqueConstraint(
             "machine_id",
@@ -54,3 +64,16 @@ class Alert(Base):
     cleared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     peak_score: Mapped[float] = mapped_column(Double)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Review by people (step 3.5); these times are wall-clock times.
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    acknowledged_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    outcome: Mapped[str | None] = mapped_column(String(20))
+    resolution_note: Mapped[str | None] = mapped_column(String(2000))
+
+    @property
+    def status(self) -> str:
+        if self.resolved_at:
+            return "resolved"
+        return "acknowledged" if self.acknowledged_at else "new"

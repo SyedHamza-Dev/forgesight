@@ -9,6 +9,8 @@ MANAGE_USERS = "users.manage"
 VIEW_AUDIT = "audit.view"
 # Everyone sees the machines assigned to them; roles listed here see every machine.
 VIEW_ALL_MACHINES = "machines.view_all"
+ACKNOWLEDGE_ALERTS = "alerts.acknowledge"
+RESOLVE_ALERTS = "alerts.resolve"
 
 # Deny by default: an action is allowed only for the roles listed here.
 # Matrix: docs/security/access-control.md
@@ -16,6 +18,8 @@ ALLOWED_ROLES: dict[str, frozenset[str]] = {
     MANAGE_USERS: frozenset({"admin"}),
     VIEW_AUDIT: frozenset({"admin"}),
     VIEW_ALL_MACHINES: frozenset({"admin"}),
+    ACKNOWLEDGE_ALERTS: frozenset({"operator", "engineer", "admin"}),
+    RESOLVE_ALERTS: frozenset({"engineer", "admin"}),
 }
 
 

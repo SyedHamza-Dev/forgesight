@@ -8,6 +8,7 @@ import json
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 from app.modules.detection.features import CONTEXT, FEATURES, MIN_ROWS, WINDOW
@@ -52,6 +53,12 @@ class Detectors:
         if self.forest:
             scores[ISOLATION_FOREST] = self.forest.score([x[name] for name in FEATURES])
         return scores
+
+
+@lru_cache
+def current() -> Detectors | None:
+    """The detectors from MODEL_DIR, loaded once per process."""
+    return load()
 
 
 def load(directory: Path = MODEL_DIR) -> Detectors | None:

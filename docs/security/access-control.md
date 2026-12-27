@@ -41,6 +41,17 @@ The replayer has a separate service credential that can only publish events.
   `machine.view` denied.
 - The ingest API accepts only an ingest key, never a user session.
 
+## Implemented so far (M3)
+- `/alerts` lists only alerts of the caller's machines (all machines for admin), from each
+  machine's latest replay run. Filtering by a machine the caller may not see is a 404, audited
+  as `machine.view` denied.
+- `/alerts/{id}` gives the same 404 for an unknown alert and one on another machine, audited as
+  `alert.view` denied.
+- `alerts.acknowledge` (operator, engineer, admin) and `alerts.resolve` (engineer, admin) are
+  checked in `alerts/service.py` before the alert is looked up, so a refusal reveals nothing.
+  Both changes are audited as allowed, or failed when the alert was already acknowledged or
+  resolved (409). Resolving needs an outcome and a non-blank note.
+
 ## Audit entry
 actor, actor type, action, resource type and id, outcome (allowed / denied / failed), timestamp (UTC),
 request id. No passwords, tokens or document contents. The application can insert and read
