@@ -28,6 +28,9 @@ docker run --rm -v "${PWD}:/repo" forgesight-experiments python train_detectors.
 - `train_detectors.py`: fits both detectors on February, chooses thresholds on March, and writes
   `backend/models/detectors-v1/` (Isolation Forest exported as JSON, plus `metadata.json`) and
   `docs/ml/figures/validation-scores.png`. Numbers are in `docs/ml/validation-report.md`.
+- `evaluate_test.py`: the one-time test evaluation. `--dry-run` checks it on March with pretend
+  failures; without a flag it runs once on April to August (clean commit only) and writes
+  `docs/ml/evaluation-results.json`; `--reproduce` reruns it and compares with that file.
 
 Window features and alert rules are imported from `backend/app/modules/detection/`, the code the
 backend uses live.

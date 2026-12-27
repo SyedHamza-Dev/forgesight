@@ -213,3 +213,12 @@ to find.
 - Training stays February only.
 
 The test period had not been examined when this change was made.
+
+### 2026-12-27: chance baseline sampled directly (before the test run)
+Section 11, step 3, describes rejection sampling. Its acceptance rate falls quickly as the number
+of alerts grows (with 200 alerts, practically never), so the evaluation would stall. The script
+instead draws a random order of the alerts and splits the free observed windows into gaps by a
+uniformly random composition, keeping the minimum spacing. Every valid placement is equally
+likely, which is exactly the distribution rejection sampling produces. Everything else in
+section 11 (lengths, spacing, raise time, matching, 10,000 simulations, seed 20200401) is
+unchanged; each detector starts from a fresh generator with that seed.
