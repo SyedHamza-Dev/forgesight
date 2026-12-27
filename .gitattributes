@@ -1,0 +1,2 @@
+# Model files are checked by SHA-256: keep their bytes exactly as written.
+backend/models/** -text
