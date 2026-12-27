@@ -1,8 +1,13 @@
+import json
 import math
+import random
+import shutil
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
+from app.modules.detection import model
 from app.modules.detection.features import (
     FEATURES,
     Row,
@@ -11,7 +16,13 @@ from app.modules.detection.features import (
     windows,
 )
 from app.modules.detection.forest import Forest, average_path_length
-from app.modules.detection.scoring import Limits, envelope_score, find_alerts, impute
+from app.modules.detection.scoring import (
+    AlertTracker,
+    Limits,
+    envelope_score,
+    find_alerts,
+    impute,
+)
 
 T0 = datetime(2020, 2, 1, tzinfo=UTC)
 FIVE = timedelta(minutes=5)
@@ -138,6 +149,70 @@ def test_long_gap_clears_an_open_alert_and_short_gap_does_not() -> None:
 
 def test_peak_covers_the_raising_run() -> None:
     assert find_alerts(scored(5, 2, 2), 1.0)[0].peak == 5
+
+
+def test_tracker_saved_and_restored_each_window_gives_the_same_alerts() -> None:
+    rng = random.Random(7)
+    for _ in range(200):
+        t, windows_ = T0, []
+        for _ in range(rng.randint(0, 120)):
+            t += FIVE * rng.choice([1] * 20 + [2, 3, 7, 8])  # some unobserved windows and gaps
+            windows_.append((t, rng.random() * 1.6))
+        live: list = []
+        tracker = AlertTracker(1.0)
+        for start, score in windows_:
+            tracker = AlertTracker(1.0, json.loads(json.dumps(tracker.state())))
+            live += tracker.add(start, score)
+        assert live + tracker.finish() == find_alerts(windows_, 1.0)
+
+
+def test_tracker_reports_the_open_alert_and_returns_it_when_cleared() -> None:
+    tracker = AlertTracker(1.0)
+    assert [tracker.add(s, v) for s, v in scored(1, 1, 1)] == [[], [], []]
+    assert tracker.open is not None and tracker.open.raised_at == T0 + 3 * FIVE
+    cleared = [tracker.add(s, v) for s, v in scored(0, 0, 0, 0, 0, 0, start=T0 + 3 * FIVE)]
+    assert cleared[:5] == [[]] * 5
+    assert cleared[5][0].end == T0 + 3 * FIVE
+    assert tracker.open is None
+
+
+def test_model_loads_and_scores_like_its_parts() -> None:
+    detectors = model.load()
+    assert detectors is not None
+    assert (detectors.version, detectors.mode) == ("detectors-v1", "rules_and_isolation_forest")
+    features = window_features(every_10s(T0, 30), every_10s(T0, 30))
+    scores = detectors.score(features)
+    x = impute(features, detectors.medians)
+    assert scores["rule_baseline"] == envelope_score(x, detectors.limits)
+    assert scores["isolation_forest"] == detectors.forest.score([x[n] for n in FEATURES])
+
+
+def copy_model(tmp_path: Path) -> Path:
+    for name in ("metadata.json", "isolation_forest.json"):
+        shutil.copyfile(model.MODEL_DIR / name, tmp_path / name)
+    return tmp_path
+
+
+def test_changed_forest_file_leaves_the_rule_baseline_running(tmp_path: Path) -> None:
+    directory = copy_model(tmp_path)
+    with (directory / "isolation_forest.json").open("ab") as f:
+        f.write(b" ")
+    detectors = model.load(directory)
+    assert detectors is not None
+    assert detectors.mode == "rules_only"
+    rows = every_10s(T0, 30)
+    assert set(detectors.score(window_features(rows, rows))) == {"rule_baseline"}
+
+
+def test_metadata_for_other_features_or_rules_turns_detection_off(tmp_path: Path) -> None:
+    directory = copy_model(tmp_path)
+    meta_file = directory / "metadata.json"
+    meta = json.loads(meta_file.read_text())
+    meta["alert_rules"]["raise_after_windows"] = 2
+    meta_file.write_text(json.dumps(meta))
+    assert model.load(directory) is None
+    (directory / "metadata.json").unlink()
+    assert model.load(directory) is None
 
 
 def test_average_path_length() -> None:

@@ -3,8 +3,9 @@
 import json
 import logging
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
+from uuid import UUID
 
 from pydantic import ValidationError
 from sqlalchemy import delete, func, insert, select
@@ -35,6 +36,8 @@ class BatchOutcome:
     duplicates: int = 0
     failed: int = 0
     set_aside: int = 0
+    # (machine id, replay run id) of the new readings, for detection
+    runs: set[tuple[str, UUID]] = field(default_factory=set)
 
 
 def _to_row(payload: dict[str, Any]) -> dict[str, Any]:
@@ -51,15 +54,17 @@ def _to_row(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _store(db: Session, payloads: Sequence[dict[str, Any]]) -> int:
-    """Insert readings, skipping ones already stored. Return how many were new."""
+def _store(db: Session, payloads: Sequence[dict[str, Any]], outcome: BatchOutcome) -> None:
+    """Insert readings, skipping ones already stored, and count the new ones."""
     statement = (
         pg_insert(Reading)
         .values([_to_row(p) for p in payloads])
         .on_conflict_do_nothing(index_elements=["machine_id", "replay_run_id", "event_time"])
-        .returning(Reading.event_time)
+        .returning(Reading.machine_id, Reading.replay_run_id)
     )
-    return len(db.execute(statement).all())
+    new = db.execute(statement).all()
+    outcome.stored += len(new)
+    outcome.runs.update((machine_id, run_id) for machine_id, run_id in new)
 
 
 def _describe(error: Exception) -> str:
@@ -105,14 +110,15 @@ def process_batch(db: Session, limit: int = BATCH_SIZE) -> BatchOutcome:
     done: list[int] = []
     try:
         with db.begin_nested():
-            outcome.stored = _store(db, [r.payload for r in rows])
+            _store(db, [r.payload for r in rows], outcome)
         done = [r.id for r in rows]
     except EventError:
         # At least one event is bad: store them one by one to find it.
+        outcome.stored, outcome.runs = 0, set()
         for row in rows:
             try:
                 with db.begin_nested():
-                    outcome.stored += _store(db, [row.payload])
+                    _store(db, [row.payload], outcome)
                 done.append(row.id)
             except EventError as error:
                 _record_failure(db, row, error, outcome)
@@ -123,10 +129,14 @@ def process_batch(db: Session, limit: int = BATCH_SIZE) -> BatchOutcome:
     return outcome
 
 
-def record_heartbeat(db: Session, name: str, processed: int) -> None:
-    """Note that worker `name` ran. The caller commits."""
+def record_heartbeat(db: Session, name: str, processed: int, detail: str | None = None) -> None:
+    """Note that worker `name` ran, and its detection mode. The caller commits."""
     statement = pg_insert(WorkerHeartbeat).values(
-        name=name, last_run_at=func.now(), last_batch=processed, total_processed=processed
+        name=name,
+        last_run_at=func.now(),
+        last_batch=processed,
+        total_processed=processed,
+        detail=detail,
     )
     db.execute(
         statement.on_conflict_do_update(
@@ -135,6 +145,7 @@ def record_heartbeat(db: Session, name: str, processed: int) -> None:
                 "last_run_at": func.now(),
                 "last_batch": processed,
                 "total_processed": WorkerHeartbeat.total_processed + processed,
+                "detail": detail,
             },
         )
     )

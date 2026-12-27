@@ -147,10 +147,17 @@ def series(
 class PipelineState:
     inbox_pending: int
     worker_last_run_at: datetime | None
+    detection: str | None = None  # mode of the worker that ran last
 
 
 def pipeline_state(db: Session) -> PipelineState:
+    last = db.execute(
+        select(WorkerHeartbeat.last_run_at, WorkerHeartbeat.detail)
+        .order_by(WorkerHeartbeat.last_run_at.desc())
+        .limit(1)
+    ).first()
     return PipelineState(
         inbox_pending=db.scalar(select(func.count()).select_from(InboxEvent)) or 0,
-        worker_last_run_at=db.scalar(select(func.max(WorkerHeartbeat.last_run_at))),
+        worker_last_run_at=last.last_run_at if last else None,
+        detection=last.detail if last else None,
     )

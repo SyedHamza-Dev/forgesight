@@ -93,3 +93,4 @@ class WorkerHeartbeat(Base):
     last_run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     last_batch: Mapped[int] = mapped_column(Integer)
     total_processed: Mapped[int] = mapped_column(BigInteger)
+    detail: Mapped[str | None] = mapped_column(String(50))  # the detection mode

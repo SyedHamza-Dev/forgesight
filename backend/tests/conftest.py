@@ -53,6 +53,7 @@ def clean_tables(engines):
         connection.execute(
             text(
                 "TRUNCATE users, sessions, machine_assignments, audit_log, service_credentials,"
-                " telemetry_inbox, telemetry_rejected, readings, worker_heartbeats CASCADE"
+                " telemetry_inbox, telemetry_rejected, readings, worker_heartbeats,"
+                " window_scores, alerts, detection_cursors CASCADE"
             )
         )

@@ -1,4 +1,4 @@
-"""Telemetry worker: moves events from the inbox into readings.
+"""Telemetry worker: moves events from the inbox into readings and scores completed windows.
 
 Run with: uv run python -m app.worker
 Ctrl+C finishes the current batch and stops; a second Ctrl+C stops at once.
@@ -14,6 +14,9 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.db import get_engine
+from app.modules.detection import model
+from app.modules.detection.model import Detectors
+from app.modules.detection.pipeline import Run, all_runs, score_runs
 from app.modules.telemetry.processing import (
     BATCH_SIZE,
     MAX_BATCH_SIZE,
@@ -32,20 +35,32 @@ def run(
     batch_size: int = BATCH_SIZE,
     idle_seconds: float = 1.0,
     retry_seconds: float = 5.0,
+    detectors: Detectors | None = None,
 ) -> None:
-    """Process batches until `stop` is set."""
+    """Process batches, then score completed windows, until `stop` is set. Without
+    `detectors`, detection is off."""
+    mode = detectors.mode if detectors else "off"
+    pending: set[Run] | None = None  # runs that may have windows to score; None until loaded
     while not stop.is_set():
+        scored = 0
         try:
             with Session(engine) as db:
+                if detectors and pending is None:
+                    pending = all_runs(db)
                 outcome = process_batch(db, batch_size)
                 db.commit()
+                if detectors:
+                    scored, pending = score_runs(db, detectors, pending | outcome.runs)
+                    db.commit()
                 # A separate transaction, so workers do not wait on each other's heartbeat.
-                record_heartbeat(db, name, outcome.claimed)
+                record_heartbeat(db, name, outcome.claimed, mode)
                 db.commit()
         except OperationalError:
             logger.exception("Database unavailable; retrying in %s s", retry_seconds)
             stop.wait(retry_seconds)
             continue
+        if scored:
+            logger.info("Scored %s windows", scored)
         if outcome.claimed:
             logger.info(
                 "Batch of %s: %s stored, %s duplicates, %s failed, %s set aside",
@@ -55,7 +70,7 @@ def run(
                 outcome.failed,
                 outcome.set_aside,
             )
-        else:
+        elif not scored:
             stop.wait(idle_seconds)
 
 
@@ -77,8 +92,10 @@ def main() -> None:
 
     signal.signal(signal.SIGINT, request_stop)
     signal.signal(signal.SIGTERM, request_stop)
-    logger.info("Worker %s started", args.name)
-    run(get_engine(), stop, name=args.name, batch_size=args.batch_size)
+    detectors = model.load()
+    mode = detectors.mode if detectors else "off"
+    logger.info("Worker %s started, detection: %s", args.name, mode)
+    run(get_engine(), stop, name=args.name, batch_size=args.batch_size, detectors=detectors)
     logger.info("Worker %s stopped", args.name)
 
 

@@ -31,6 +31,7 @@ def test_health_reports_database_up(monkeypatch):
         "database": "ok",
         "inbox_pending": 0,
         "worker_last_run_at": None,
+        "detection": None,
     }
 
 
@@ -57,7 +58,7 @@ def test_health_shows_pending_events_and_the_workers_last_run(engines):
         credential_id = db.scalars(select(ServiceCredential.id)).one()
         events = [TelemetryEvent.model_validate(make_event(s)) for s in (0, 10)]
         InboxPublisher(db).publish(events, credential_id=credential_id)
-        record_heartbeat(db, "telemetry", 0)
+        record_heartbeat(db, "telemetry", 0, "rules_only")
         db.commit()
 
     main.app.dependency_overrides[get_db] = test_db
@@ -67,5 +68,6 @@ def test_health_shows_pending_events_and_the_workers_last_run(engines):
         main.app.dependency_overrides.clear()
 
     assert body["inbox_pending"] == 2
+    assert body["detection"] == "rules_only"
     last_run = datetime.fromisoformat(body["worker_last_run_at"])
     assert datetime.now(UTC) - last_run < timedelta(minutes=1)

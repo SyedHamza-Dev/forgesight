@@ -62,7 +62,8 @@ def health(response: Response, db: Database) -> dict[str, str | int | None]:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return {"status": "degraded", "database": "unavailable"}
     # Events waiting for the worker, and when it last ran: a growing inbox with an old
-    # last run means the worker is not running.
+    # last run means the worker is not running. Detection is the worker's mode:
+    # rules_and_isolation_forest, rules_only or off.
     pipeline = queries.pipeline_state(db)
     last_run = pipeline.worker_last_run_at
     return {
@@ -70,4 +71,5 @@ def health(response: Response, db: Database) -> dict[str, str | int | None]:
         "database": "ok",
         "inbox_pending": pipeline.inbox_pending,
         "worker_last_run_at": last_run.isoformat() if last_run else None,
+        "detection": pipeline.detection,
     }
