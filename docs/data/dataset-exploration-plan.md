@@ -25,6 +25,11 @@ The page numbers both of the first two rows "#1".
 - 2026-12-26 (step 3.1): timestamps of all months checked with `experiments/check_timestamps.py`
   (steps, duplicates, daylight saving, rows per window, row counts in and before each failure
   window). Only the index and timestamp columns were read.
+- 2026-12-27 (step 3.3): **test period opened.** The one-time evaluation
+  (`experiments/evaluate_test.py`) ran on April to August at commit `71b1008` with the frozen
+  detectors-v1; results in `docs/ml/evaluation-results.json`. From here on, test-period sensor
+  values may be examined for the report; no detector, threshold or rule may change because of
+  them (evaluation protocol, section 9).
 
 ## Questions to answer
 Questions 1 to 4 are answered in `exploration-report.md`. Questions 5 and 6 wait for M3.
