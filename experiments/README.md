@@ -1,7 +1,10 @@
 # Experiments
 
-Dataset exploration now, model experiments in M3. A separate uv project, so pandas and matplotlib
-stay out of the backend. Run from this folder:
+Dataset exploration and the M3 detection experiments. A separate uv project, so pandas,
+matplotlib and scikit-learn stay out of the backend.
+
+## Exploration (runs on the host)
+From this folder:
 
 ```bash
 uv sync
@@ -9,5 +12,24 @@ uv run python download_metropt3.py   # about 218 MB into ../data/raw/, checksum 
 uv run python explore_metropt3.py    # prints the numbers in docs/data/exploration-report.md, writes its figures
 uv run python check_timestamps.py    # timestamp checks behind docs/ml/evaluation-protocol.md (no sensor values)
 ```
+
+## Detection experiments (run in Docker)
+Windows Smart App Control blocks some of scikit-learn's unsigned DLLs on the development laptop,
+so these scripts run in a Linux container, which also gives every machine the same environment.
+From the repository root, after the download above (PowerShell):
+
+```powershell
+docker build -t forgesight-experiments experiments
+docker run --rm -v "${PWD}:/repo" forgesight-experiments python compare_feb_march.py
+docker run --rm -v "${PWD}:/repo" forgesight-experiments python train_detectors.py
+```
+
+- `compare_feb_march.py`: daily February and March summary, `docs/ml/figures/feb-march-daily.png`.
+- `train_detectors.py`: fits both detectors on February, chooses thresholds on March, and writes
+  `backend/models/detectors-v1/` (Isolation Forest exported as JSON, plus `metadata.json`) and
+  `docs/ml/figures/validation-scores.png`. Numbers are in `docs/ml/validation-report.md`.
+
+Window features and alert rules are imported from `backend/app/modules/detection/`, the code the
+backend uses live.
 
 The dataset is MetroPT-3 (Davari et al., 2021, UCI, CC BY 4.0). It is downloaded, never committed.

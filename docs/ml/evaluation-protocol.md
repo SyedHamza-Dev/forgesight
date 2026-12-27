@@ -59,6 +59,7 @@ Decisions:
   the model's anomaly score (higher means more unusual).
 - Both produce one score per observed window, and the same alert rules (section 6) turn scores
   into alerts.
+- *Changed 2026-12-27: suspicious March periods are left out of the budget (see Changes).*
 - **Alert budget:** at most one alert per 7 observed days in March, where observed days = observed
   March windows × 5 minutes / 1 day, rounded down.
 - **Threshold choice, per detector:** candidate thresholds are 1,000 evenly spaced quantiles of the
@@ -181,4 +182,34 @@ is descriptive context, not a significance test.
   used as a low-oil indicator.
 
 ## Changes
-None yet.
+
+### 2026-12-27: suspicious March periods left out of the alert budget (before the test run)
+**Found.** The first training run (step 3.2) showed that March is not a normal month. Daily
+summaries of February and March (`experiments/compare_feb_march.py`,
+`docs/ml/figures/feb-march-daily.png`):
+- 1 to 12 March: `Caudal_impulses` is 0 in every row from 1 to 10 March and in most of 11 March
+  (always 1 in February); from 1 to 11 March the compressor loads about 3.5 times per hour of data
+  instead of about 2, and oil runs about 65 °C instead of about 56 °C. On 12 March it is loaded
+  58% of the time; from 13 March values return to February levels.
+- 27 to 31 March: the loaded share rises from 13% (26 March) to 28% and 38%; on 29 March the
+  compressor is loaded in every row of 20 hours of data, with no load start and oil at 77 °C
+  on average.
+- 13 to 26 March look like February.
+
+No failure is reported in March. With the original rule, the budget would force thresholds
+above these periods, and the detectors would learn to ignore the kind of change they are meant
+to find.
+
+**Changed.**
+- **Suspicious validation periods:** 2020-03-01 00:00 to 2020-03-13 00:00, and 2020-03-27 00:00
+  to 2020-04-01 00:00. They were picked by looking at the daily summaries above, which is stated
+  wherever they are used. They are never called failures.
+- **Section 5, budget and threshold:** the budget counts only March alerts whose active period
+  does not overlap a suspicious period. Observed days, and the candidate thresholds (quantiles
+  90% to 100%), come from the windows of 13 to 26 March only. Alerts are still found on the
+  whole of March, in one sequence.
+- Alerts that overlap a suspicious period are reported separately for each detector: whether
+  it flags those periods is a check on the detector, not part of the budget.
+- Training stays February only.
+
+The test period had not been examined when this change was made.
