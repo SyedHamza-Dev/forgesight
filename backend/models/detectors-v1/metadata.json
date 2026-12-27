@@ -1,0 +1,358 @@
+{
+  "version": "detectors-v1",
+  "trained_at_commit": "2234aafb68409c8667c1669c9b6249547e005e32",
+  "uncommitted_changes": false,
+  "data": {
+    "csv_sha256": "db30ccb4ea402e3c8bf2c99db06e288d4f2a772f6928f9dbe26a920d69793e24",
+    "train": [
+      "2020-02-01T00:00:00",
+      "2020-03-01T00:00:00"
+    ],
+    "validation": [
+      "2020-03-01T00:00:00",
+      "2020-04-01T00:00:00"
+    ],
+    "suspicious_validation_periods": [
+      [
+        "2020-03-01T00:00:00",
+        "2020-03-13T00:00:00"
+      ],
+      [
+        "2020-03-27T00:00:00",
+        "2020-04-01T00:00:00"
+      ]
+    ],
+    "train_windows": 7099,
+    "validation_windows": 7624,
+    "validation_windows_outside_suspicious": 3591
+  },
+  "window": {
+    "minutes": 5.0,
+    "min_rows": 15,
+    "context_minutes": 60.0
+  },
+  "alert_rules": {
+    "raise_after_windows": 3,
+    "clear_after_windows": 6,
+    "clear_gap_minutes": 30.0
+  },
+  "features": [
+    "tp2_mean",
+    "tp2_max",
+    "tp3_mean",
+    "h1_mean",
+    "dv_pressure_max",
+    "reservoirs_mean",
+    "reservoirs_min",
+    "motor_current_mean",
+    "motor_current_max",
+    "oil_temperature_mean",
+    "oil_temperature_max",
+    "comp_fraction",
+    "dv_electric_fraction",
+    "towers_fraction",
+    "mpg_fraction",
+    "lps_fraction",
+    "pressure_switch_fraction",
+    "load_fraction_1h",
+    "load_starts_per_hour",
+    "idle_pressure_slope"
+  ],
+  "medians": {
+    "tp2_mean": -0.010933333333332336,
+    "tp2_max": -0.0079999999999991,
+    "tp3_mean": 8.948129032258064,
+    "h1_mean": 8.7268,
+    "dv_pressure_max": -0.0159999999999982,
+    "reservoirs_mean": 8.94909677419355,
+    "reservoirs_min": 8.652,
+    "motor_current_mean": 0.039516129032258186,
+    "motor_current_max": 0.0424999999999995,
+    "oil_temperature_mean": 56.67666666666666,
+    "oil_temperature_max": 57.400000000000006,
+    "comp_fraction": 1.0,
+    "dv_electric_fraction": 0.0,
+    "towers_fraction": 1.0,
+    "mpg_fraction": 1.0,
+    "lps_fraction": 0.0,
+    "pressure_switch_fraction": 1.0,
+    "load_fraction_1h": 0.06060606060606061,
+    "load_starts_per_hour": 2.0061298411813877,
+    "idle_pressure_slope": -0.056381553015372454
+  },
+  "rule_baseline": {
+    "quantiles": [
+      0.005,
+      0.995
+    ],
+    "limits": {
+      "tp2_mean": {
+        "low": -0.015066666666665497,
+        "high": 4.066474666666671,
+        "span": 4.081541333333337
+      },
+      "tp2_max": {
+        "low": -0.0139999999999993,
+        "high": 10.502,
+        "span": 10.516
+      },
+      "tp3_mean": {
+        "low": 8.138738709677419,
+        "high": 9.841034,
+        "span": 1.7022952903225814
+      },
+      "h1_mean": {
+        "low": 4.9128240000000005,
+        "high": 9.779217419354838,
+        "span": 4.8663934193548375
+      },
+      "dv_pressure_max": {
+        "low": -0.0219999999999984,
+        "high": 4.876,
+        "span": 4.897999999999999
+      },
+      "reservoirs_mean": {
+        "low": 8.140766000000001,
+        "high": 9.841353419354839,
+        "span": 1.7005874193548376
+      },
+      "reservoirs_min": {
+        "low": 7.90498,
+        "high": 9.674,
+        "span": 1.7690199999999994
+      },
+      "motor_current_mean": {
+        "low": 0.03333333333333287,
+        "high": 4.6007068817204315,
+        "span": 4.567373548387098
+      },
+      "motor_current_max": {
+        "low": 0.0349999999999992,
+        "high": 6.3675,
+        "span": 6.3325000000000005
+      },
+      "oil_temperature_mean": {
+        "low": 46.36871666666667,
+        "high": 64.41294166666667,
+        "span": 18.044224999999997
+      },
+      "oil_temperature_max": {
+        "low": 47.03724999999999,
+        "high": 66.35,
+        "span": 19.31275
+      },
+      "comp_fraction": {
+        "low": 0.5573440860215054,
+        "high": 1.0,
+        "span": 0.4426559139784946
+      },
+      "dv_electric_fraction": {
+        "low": 0.0,
+        "high": 0.4426559139784986,
+        "span": 0.4426559139784986
+      },
+      "towers_fraction": {
+        "low": 0.7741935483870968,
+        "high": 1.0,
+        "span": 0.22580645161290325
+      },
+      "mpg_fraction": {
+        "low": 0.5573440860215054,
+        "high": 1.0,
+        "span": 0.4426559139784946
+      },
+      "lps_fraction": {
+        "low": 0.0,
+        "high": 0.0,
+        "span": 0.1
+      },
+      "pressure_switch_fraction": {
+        "low": 0.9666666666666667,
+        "high": 1.0,
+        "span": 0.1
+      },
+      "load_fraction_1h": {
+        "low": 0.0,
+        "high": 0.1349862258953168,
+        "span": 0.1349862258953168
+      },
+      "load_starts_per_hour": {
+        "low": 0.0,
+        "high": 4.011142061281337,
+        "span": 4.011142061281337
+      },
+      "idle_pressure_slope": {
+        "low": -0.10009026263216604,
+        "high": -0.03304986840273891,
+        "span": 0.06704039422942713
+      }
+    },
+    "threshold": 4.057123181183331
+  },
+  "isolation_forest": {
+    "file": "isolation_forest.json",
+    "sha256": "9b951a44d52c33486a3199b36e614819db4c770290178cecbd4fe9c57bd03636",
+    "n_estimators": 100,
+    "random_state": 0,
+    "score": "app.modules.detection.forest.Forest.score (scikit-learn's negated score_samples); higher is more unusual",
+    "scikit_learn": "1.10.0",
+    "threshold": 0.717011525320997
+  },
+  "validation": {
+    "observed_days": 12.4688,
+    "alert_budget": 1,
+    "alerts": {
+      "rule_baseline": [
+        {
+          "start": "2020-03-06T22:15:00",
+          "raised_at": "2020-03-06T22:30:00",
+          "end": "2020-03-06T23:20:00",
+          "peak": 6.408163,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-07T18:00:00",
+          "raised_at": "2020-03-07T18:15:00",
+          "end": "2020-03-07T18:15:00",
+          "peak": 6.408163,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-11T05:50:00",
+          "raised_at": "2020-03-11T06:05:00",
+          "end": "2020-03-11T06:30:00",
+          "peak": 5.777248,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-11T18:30:00",
+          "raised_at": "2020-03-11T18:45:00",
+          "end": "2020-03-11T19:35:00",
+          "peak": 11.60796,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-11T22:40:00",
+          "raised_at": "2020-03-11T22:55:00",
+          "end": "2020-03-11T22:55:00",
+          "peak": 10.0,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-12T00:55:00",
+          "raised_at": "2020-03-12T01:10:00",
+          "end": "2020-03-12T12:20:00",
+          "peak": 10.0,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-12T15:30:00",
+          "raised_at": "2020-03-12T15:45:00",
+          "end": "2020-03-12T15:50:00",
+          "peak": 10.0,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-12T16:35:00",
+          "raised_at": "2020-03-12T16:50:00",
+          "end": "2020-03-12T16:50:00",
+          "peak": 10.0,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-26T04:40:00",
+          "raised_at": "2020-03-26T04:55:00",
+          "end": "2020-03-26T05:10:00",
+          "peak": 5.489796,
+          "overlaps_suspicious_period": false
+        },
+        {
+          "start": "2020-03-27T07:50:00",
+          "raised_at": "2020-03-27T08:05:00",
+          "end": "2020-03-27T11:55:00",
+          "peak": 6.408163,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-28T08:00:00",
+          "raised_at": "2020-03-28T08:15:00",
+          "end": "2020-03-28T08:50:00",
+          "peak": 6.408163,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-28T23:05:00",
+          "raised_at": "2020-03-28T23:20:00",
+          "end": "2020-03-29T19:50:00",
+          "peak": 10.0,
+          "overlaps_suspicious_period": true
+        }
+      ],
+      "isolation_forest": [
+        {
+          "start": "2020-03-06T21:40:00",
+          "raised_at": "2020-03-06T21:55:00",
+          "end": "2020-03-06T23:00:00",
+          "peak": 0.746349,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-11T05:15:00",
+          "raised_at": "2020-03-11T05:30:00",
+          "end": "2020-03-11T06:05:00",
+          "peak": 0.748193,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-11T18:30:00",
+          "raised_at": "2020-03-11T18:45:00",
+          "end": "2020-03-11T19:30:00",
+          "peak": 0.742349,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-12T01:15:00",
+          "raised_at": "2020-03-12T01:30:00",
+          "end": "2020-03-12T12:10:00",
+          "peak": 0.744331,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-12T16:35:00",
+          "raised_at": "2020-03-12T16:50:00",
+          "end": "2020-03-12T16:50:00",
+          "peak": 0.732854,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-26T04:25:00",
+          "raised_at": "2020-03-26T04:40:00",
+          "end": "2020-03-26T04:50:00",
+          "peak": 0.734743,
+          "overlaps_suspicious_period": false
+        },
+        {
+          "start": "2020-03-27T07:40:00",
+          "raised_at": "2020-03-27T07:55:00",
+          "end": "2020-03-27T11:35:00",
+          "peak": 0.744835,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-28T06:45:00",
+          "raised_at": "2020-03-28T07:00:00",
+          "end": "2020-03-28T08:50:00",
+          "peak": 0.745496,
+          "overlaps_suspicious_period": true
+        },
+        {
+          "start": "2020-03-28T23:05:00",
+          "raised_at": "2020-03-28T23:20:00",
+          "end": "2020-03-29T19:50:00",
+          "peak": 0.747434,
+          "overlaps_suspicious_period": true
+        }
+      ]
+    }
+  }
+}
