@@ -6,7 +6,13 @@ and it cannot control anything.
 
 **Status:** M1 done (sign-in, roles, user admin, audit log, CI). M2 done: the dataset is replayed
 through an ingest API and a worker into Postgres, and the web app shows the compressor's latest
-readings and trend charts. Next: M3, anomaly detection and alerts.
+readings and trend charts. M3 done: two detectors, a rule baseline and an Isolation Forest, were
+trained on February, given thresholds on March and tested once on April to August under a protocol written
+beforehand. Both caught all four reported failures, but only once they were under way, never
+early; Isolation Forest did not beat the rule baseline
+([evaluation report](docs/ml/evaluation-report.md)). The worker scores replayed data with the same
+detectors, and the web app lists alerts for review. An alert is a reason to look, not a
+confirmed fault. Next: M4, documents with cited answers.
 
 ## Data
 [MetroPT-3](https://archive.ics.uci.edu/dataset/791/metropt+3+dataset) by Davari, Veloso, Ribeiro
@@ -18,7 +24,7 @@ data. Details: [exploration report](docs/data/exploration-report.md).
 
 ## Run locally
 Needs Git, Docker Desktop, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself) and
-Node.js 22 or later. About 1.1 GB of RAM while everything runs
+Node.js 22 or later. About 2 GB of RAM while everything runs, most of it Docker and Postgres
 ([measurement](docs/operations/resource-usage.md)).
 
 ```bash
@@ -45,7 +51,9 @@ and `npm start`: the build bakes the proxy target in, and the server reads it fo
 `/design` shows the design system in development only.
 
 Telemetry worker (a third terminal, from `backend/`). It moves events accepted by
-`POST /ingest/events` into stored readings; Ctrl+C finishes the current batch and stops:
+`POST /ingest/events` into stored readings, scores each completed 5-minute window with the
+detectors in `backend/models/detectors-v1/` and keeps the alerts ([ADR-0011](docs/decisions/ADR-0011-model-files-and-inference.md)).
+`/health` shows the detection mode. Ctrl+C finishes the current batch and stops:
 
 ```bash
 uv run python -m app.worker
@@ -63,8 +71,9 @@ uv run python -m app.replayer --speed 60              # or one dataset minute pe
 ```
 
 Each run gets a new `replay_run_id`. `--from` and `--to` choose dates (default: the whole dataset,
-February to August 2020). A lost key is revoked with
-`uv run python -m app.cli revoke-ingest-key replayer`.
+February to August 2020). The alert pages show the newest run. A lost or exposed key is revoked
+with `uv run python -m app.cli revoke-ingest-key replayer`; a revoked name stays on record for the
+audit log, so create the new key under a new name (for example `replayer-2`).
 
 Checks (from `backend/`):
 
@@ -111,7 +120,9 @@ GitHub Actions runs all of these checks on every push and pull request
 - [System overview](docs/architecture/system-overview.md)
 - [Event contract](docs/architecture/event-contract.md)
 - [Dataset exploration plan](docs/data/dataset-exploration-plan.md) and [report](docs/data/exploration-report.md)
-- [M2 plan](docs/plans/m2.md)
+- [M2 plan](docs/plans/m2.md) and [M3 plan](docs/plans/m3.md)
+- [Evaluation protocol](docs/ml/evaluation-protocol.md), [validation report](docs/ml/validation-report.md)
+  and [evaluation report](docs/ml/evaluation-report.md)
 - [Frontend screen map](docs/frontend/screen-map.md)
 - [Access control and audit](docs/security/access-control.md)
 - [Threat model](docs/security/threat-model.md)
