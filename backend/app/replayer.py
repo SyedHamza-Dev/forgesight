@@ -28,9 +28,7 @@ logger = logging.getLogger("app.replayer")
 DEFAULT_CSV = Path(__file__).resolve().parents[2] / "data" / "raw" / "MetroPT3(AirCompressor).csv"
 SOURCE = "replay:metropt3"
 DATASET_START = datetime(2020, 2, 1, tzinfo=UTC)
-# Data from April on stays unseen until M3 fixes the evaluation protocol
-# (docs/data/dataset-exploration-plan.md), so the replayer does not read it.
-EVALUATION_START = datetime(2020, 4, 1, tzinfo=UTC)
+DATASET_END = datetime(2020, 9, 2, tzinfo=UTC)  # after the last row, 2020-09-01 03:59:50
 RETRY_DELAYS = (1, 2, 4, 8, 16)  # seconds between attempts
 
 # CSV column to event field (docs/architecture/event-contract.md).
@@ -211,9 +209,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--from", dest="start", type=parse_time, default=DATASET_START, help="e.g. 2020-02-01"
     )
-    parser.add_argument(
-        "--to", dest="end", type=parse_time, default=EVALUATION_START, help="exclusive"
-    )
+    parser.add_argument("--to", dest="end", type=parse_time, default=DATASET_END, help="exclusive")
     pace = parser.add_mutually_exclusive_group()
     pace.add_argument(
         "--speed", type=float, default=60.0, help="dataset seconds per real second (default 60)"
@@ -221,8 +217,6 @@ def main(argv: list[str] | None = None) -> None:
     pace.add_argument("--backfill", action="store_true", help="send as fast as possible")
     args = parser.parse_args(argv)
 
-    if args.end > EVALUATION_START:
-        parser.error("--to is limited to 2020-04-01 until M3 fixes the evaluation protocol")
     if args.start >= args.end:
         parser.error("--from must be before --to")
     if args.speed <= 0:

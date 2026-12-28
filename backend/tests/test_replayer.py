@@ -19,8 +19,8 @@ from app.modules.telemetry.contract import TelemetryEvent
 from app.modules.telemetry.models import Reading
 from app.modules.telemetry.processing import process_batch
 from app.replayer import (
+    DATASET_END,
     DATASET_START,
-    EVALUATION_START,
     RETRY_DELAYS,
     HttpSender,
     ReplayError,
@@ -49,7 +49,7 @@ def write_csv(tmp_path, *rows: str):
     return path
 
 
-def read(path, start=DATASET_START, end=EVALUATION_START):
+def read(path, start=DATASET_START, end=DATASET_END):
     return list(read_events(path, start=start, end=end, machine_id="compressor-001", run_id=RUN))
 
 
@@ -93,9 +93,22 @@ def test_only_the_chosen_range_is_read_and_reading_stops_at_its_end(tmp_path):
         csv_row(30, "2020-04-01 00:00:10", comp="broken"),
     )
 
-    events = read(path, start=datetime(2020, 3, 2, tzinfo=UTC))
+    events = read(
+        path, start=datetime(2020, 3, 2, tzinfo=UTC), end=datetime(2020, 4, 1, tzinfo=UTC)
+    )
 
     assert [e.event_time for e in events] == [datetime(2020, 3, 31, 23, 59, 50, tzinfo=UTC)]
+
+
+def test_the_default_range_reads_to_the_last_row_of_the_dataset(tmp_path):
+    path = write_csv(
+        tmp_path, csv_row(0, "2020-04-01 00:00:00"), csv_row(10, "2020-09-01 03:59:50")
+    )
+
+    assert [e.event_time for e in read(path)] == [
+        datetime(2020, 4, 1, tzinfo=UTC),
+        datetime(2020, 9, 1, 3, 59, 50, tzinfo=UTC),
+    ]
 
 
 @pytest.mark.parametrize("bad", ["0.5", "", "nan"])
@@ -290,7 +303,6 @@ def test_sender_retries_when_the_api_cannot_be_reached(monkeypatch):
 @pytest.mark.parametrize(
     ("args", "message"),
     [
-        (["--to", "2020-05-01"], "until M3"),
         (["--from", "2020-03-01", "--to", "2020-02-01"], "--from must be before --to"),
         (["--speed", "0"], "--speed must be positive"),
         (["--speed", "5", "--backfill"], "not allowed with"),

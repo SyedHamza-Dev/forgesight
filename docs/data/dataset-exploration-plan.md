@@ -30,6 +30,11 @@ The page numbers both of the first two rows "#1".
   detectors-v1; results in `docs/ml/evaluation-results.json`. From here on, test-period sensor
   values may be examined for the report; no detector, threshold or rule may change because of
   them (evaluation protocol, section 9).
+- 2026-12-28 (step 3.7): the replayer's stop before April was lifted and the whole dataset was
+  replayed into the development system (run `da5640d2`, 1,516,948 readings). Purpose: check that
+  the running worker reproduces the frozen test alerts. Alerts raised between 2020-04-01 and
+  2020-09-01 matched `docs/ml/evaluation-results.json` exactly: 32 of 32 for the rule baseline
+  and 24 of 24 for Isolation Forest (start, raise time, end, peak). Nothing was tuned.
 
 ## Questions to answer
 Questions 1 to 4 are answered in `exploration-report.md`. Questions 5 and 6 wait for M3.
