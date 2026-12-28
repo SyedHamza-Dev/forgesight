@@ -3,6 +3,7 @@
 From backend/:
     uv run python scripts/e2e_server.py serve   # recreate forgesight_e2e, then serve on port 8001
     uv run python scripts/e2e_server.py replay  # send a short replay through the API and store it
+    uv run python scripts/e2e_server.py alerts  # store readings with hot-oil stretches, score them
     uv run python scripts/e2e_server.py drop    # remove forgesight_e2e
 
 Only the forgesight_e2e database is created or dropped; the development database is not touched.
@@ -126,6 +127,65 @@ def replay(app_url: str) -> None:
     engine.dispose()
 
 
+def alerts(app_url: str) -> None:
+    """Store two hours of readings in a new replay run from 2020-02-02 00:00 UTC and run the
+    detectors on them, as the worker does.
+
+    The compressor idles inside February's normal range, except that the oil reads 150 °C from
+    00:15 to 00:35 and from 01:10 to 01:30. The real detection code turns these into alerts;
+    web/e2e/triage.spec.ts checks the rule baseline's two (raised 00:30 and 01:25).
+    """
+    import uuid
+    from datetime import UTC, datetime, timedelta
+
+    import app.modules.assets.models  # noqa: F401  (the readings' machines table)
+    import app.modules.identity.models  # noqa: F401  (the alerts' users table)
+    from app.modules.detection import model
+    from app.modules.detection.pipeline import score_runs
+    from app.modules.telemetry.models import Reading
+
+    hot = ((15, 35), (70, 90))
+    engine = create_engine(_e2e(app_url))
+    run_id = uuid.uuid4()
+    start = datetime(2020, 2, 2, tzinfo=UTC)
+    with Session(engine) as db:
+        for second in range(0, 120 * 60, 10):
+            minute = second / 60
+            db.add(
+                Reading(
+                    machine_id="compressor-001",
+                    replay_run_id=run_id,
+                    event_time=start + timedelta(seconds=second),
+                    event_id=uuid.uuid4(),
+                    source="replay:e2e",
+                    tp2_bar=0.0,
+                    tp3_bar=9.0,
+                    h1_bar=9.0,
+                    dv_pressure_bar=0.0,
+                    reservoirs_bar=9.0,
+                    motor_current_a=0.04,
+                    oil_temperature_c=150.0 if any(a <= minute < b for a, b in hot) else 60.0,
+                    comp=True,
+                    dv_electric=False,
+                    towers=True,
+                    mpg=True,
+                    lps=False,
+                    pressure_switch=True,
+                    oil_level=True,
+                    caudal_impulses=True,
+                )
+            )
+        db.commit()
+        detectors = model.load()
+        if detectors is None:
+            sys.exit("The detector files in backend/models/ could not be loaded.")
+        pending = {("compressor-001", run_id)}
+        while pending:
+            _, pending = score_runs(db, detectors, pending)
+            db.commit()
+    engine.dispose()
+
+
 def main() -> None:
     action = sys.argv[1] if len(sys.argv) > 1 else ""
     settings = get_settings()
@@ -136,6 +196,8 @@ def main() -> None:
         serve(owner_url, settings.database_url.get_secret_value())
     elif action == "replay":
         replay(settings.database_url.get_secret_value())
+    elif action == "alerts":
+        alerts(settings.database_url.get_secret_value())
     elif action == "drop":
         _recreate(owner_url, create=False)
     else:

@@ -39,6 +39,10 @@ const ACTIONS: Record<string, string> = {
   "user.enable": "Account enabled",
   "user.disable": "Account disabled",
   "user.set_machines": "Machines assigned",
+  "machine.view": "Machine viewed",
+  "alert.view": "Alert viewed",
+  "alert.acknowledge": "Alert acknowledged",
+  "alert.resolve": "Alert resolved",
 };
 
 function actionLabel(action: string): string {

@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
+
 import { formatUtc } from "@/components/timestamp";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-export type TimelineEvent = { from: number; to: number; label: string };
+/** With `href`, the event is a link, for example to the alert it shows. */
+export type TimelineEvent = { from: number; to: number; label: string; href?: string };
 export type TimelineLane = {
   name: string;
   tone: "alert" | "reported" | "gap";
@@ -41,18 +44,19 @@ export function EventTimeline({
             <span className="numeric ml-1.5">{lane.events.length}</span>
           </p>
           <div className="relative h-6 rounded-sm bg-subtle">
-            {lane.events.map((e) => (
+            {lane.events.map((e) => {
+              const props = {
+                "aria-label": `${lane.name}: ${e.label}, ${formatUtc(new Date(e.from), { seconds: false })} to ${formatUtc(new Date(e.to), { seconds: false })}`,
+                className: cn(
+                  "absolute inset-y-1 min-w-1 rounded-xs outline-none hover:brightness-110 focus-visible:ring-3 focus-visible:ring-ring/50",
+                  TONE[lane.tone],
+                ),
+                style: { left: `${pos(e.from)}%`, width: `${Math.max(pos(e.to) - pos(e.from), 0.4)}%` },
+              };
+              return (
               <Tooltip key={e.from}>
                 <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label={`${lane.name}: ${e.label}, ${formatUtc(new Date(e.from), { seconds: false })} to ${formatUtc(new Date(e.to), { seconds: false })}`}
-                    className={cn(
-                      "absolute inset-y-1 min-w-1 rounded-xs outline-none hover:brightness-110 focus-visible:ring-3 focus-visible:ring-ring/50",
-                      TONE[lane.tone],
-                    )}
-                    style={{ left: `${pos(e.from)}%`, width: `${Math.max(pos(e.to) - pos(e.from), 0.4)}%` }}
-                  />
+                  {e.href ? <Link href={e.href} {...props} /> : <button type="button" {...props} />}
                 </TooltipTrigger>
                 <TooltipContent className="max-w-none">
                   <p className="font-medium">{e.label}</p>
@@ -61,7 +65,8 @@ export function EventTimeline({
                   </p>
                 </TooltipContent>
               </Tooltip>
-            ))}
+              );
+            })}
           </div>
         </div>
       ))}

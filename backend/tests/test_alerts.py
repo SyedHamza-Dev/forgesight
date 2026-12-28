@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -13,6 +13,8 @@ from app.modules.assets import service as assets
 from app.modules.audit.models import AuditEntry
 from app.modules.detection import model
 from app.modules.detection.models import WindowScore
+from app.modules.telemetry.models import Reading
+from app.modules.telemetry.queries import MEASUREMENTS, SIGNALS
 from tests.test_machines import add_readings
 from tests.users import signed_in
 
@@ -191,6 +193,44 @@ def test_changes_need_the_csrf_token(db, run):
 @pytest.mark.parametrize("path", ["/alerts", "/alerts/1"])
 def test_signed_out_request_is_refused(db, path):
     assert TestClient(app, base_url="https://testserver").get(path).status_code == 401
+
+
+def test_detail_has_plain_facts_measured_over_the_alert(db, run):
+    alert_id = add_alert(db, run)  # first to last high window: 22:00 to 22:20
+    rows = []
+    for i in range(-30, 150):  # 22:00 minus 5 minutes to 22:25, every 10 s
+        loaded = i % 4 == 0
+        rows.append(
+            {
+                "machine_id": MACHINE,
+                "replay_run_id": run,
+                "event_time": T0 + timedelta(seconds=10 * i),
+                "event_id": uuid.uuid4(),
+                "source": "test",
+                **{name: 9.0 for name in MEASUREMENTS},
+                "motor_current_a": 5.9 if loaded else 0.04,
+                "oil_temperature_c": 60.0 + i / 10,
+                "reservoirs_bar": 7.5 if i == 60 else 9.0,
+                **{name: False for name in SIGNALS},
+                "dv_electric": loaded,
+            }
+        )
+    db.execute(insert(Reading), rows)
+    db.commit()
+    client, _ = assigned(db, "operator")
+
+    facts = client.get(f"/alerts/{alert_id}").json()["facts"]
+
+    assert facts["readings"] == 120  # only those inside the alert
+    assert (facts["load_share"], facts["motor_on_share"]) == (0.25, 0.25)
+    assert facts["oil_max_c"] == pytest.approx(60.0 + 119 / 10)
+    assert facts["reservoirs_min_bar"] == 7.5
+    assert facts["february"] == {
+        "load_share_median": DETECTORS.medians["load_fraction_1h"],
+        "load_share_high": DETECTORS.limits["load_fraction_1h"].high,
+        "oil_max_high_c": DETECTORS.limits["oil_temperature_max"].high,
+        "reservoirs_min_low_bar": DETECTORS.limits["reservoirs_min"].low,
+    }
 
 
 def test_detail_has_window_scores_and_features_outside_the_envelope(db, run):

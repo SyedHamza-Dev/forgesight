@@ -64,11 +64,32 @@ class PeakOut(BaseModel):
     outside_envelope: list[OutsideOut] | None
 
 
+class FebruaryOut(BaseModel):
+    load_share_median: float
+    load_share_high: float
+    oil_max_high_c: float
+    reservoirs_min_low_bar: float
+
+
+class FactsOut(BaseModel):
+    """Measured over the alert, from its first to its last high window."""
+
+    readings: int
+    load_share: float
+    motor_on_share: float
+    oil_max_c: float
+    reservoirs_min_bar: float
+    # February's reference values from the model; null when they are unavailable.
+    february: FebruaryOut | None
+
+
 class AlertDetail(AlertOut):
     review: ReviewOut
     thresholds: dict[str, float]
     windows: list[WindowOut]
     peak_window: PeakOut | None
+    # Null when no readings of the alert's period are stored.
+    facts: FactsOut | None
 
 
 class Resolution(BaseModel):
@@ -113,6 +134,7 @@ def _detail(db: Database, alert: Alert) -> AlertDetail:
             note=alert.resolution_note,
         ),
         thresholds=found.thresholds,
+        facts=FactsOut.model_validate(found.facts, from_attributes=True) if found.facts else None,
         windows=[
             WindowOut(
                 window_start=s.window_start, rule_score=s.rule_score, forest_score=s.forest_score

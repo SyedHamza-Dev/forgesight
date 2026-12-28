@@ -20,12 +20,12 @@ export function parseRange(value: string | string[] | undefined): RangeKey {
   return typeof value === "string" && value in RANGES ? (value as RangeKey) : "24h";
 }
 
-const PRESSURE_SERIES: Series[] = [
+export const PRESSURE_SERIES: Series[] = [
   { key: "tp2_bar", name: "TP2 (compressor)", color: "var(--series-1)" },
   { key: "reservoirs_bar", name: "Reservoirs", color: "var(--series-2)" },
 ];
 
-function toPoints(series: SeriesResponse): Point[] {
+export function toPoints(series: SeriesResponse): Point[] {
   return series.buckets.map((bucket) => {
     const point: Point = { t: Date.parse(bucket.time) };
     for (const [key, stats] of Object.entries(bucket.readings ?? {})) {
@@ -37,7 +37,7 @@ function toPoints(series: SeriesResponse): Point[] {
   });
 }
 
-function duration(seconds: number): string {
+export function duration(seconds: number): string {
   if (seconds < 120) return `${seconds} s`;
   if (seconds < 7200) return `${Math.round(seconds / 60)} min`;
   return `${Math.round(seconds / 3600)} h`;

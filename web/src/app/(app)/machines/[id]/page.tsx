@@ -21,12 +21,15 @@ import {
   type Measurement,
 } from "@/lib/sensors";
 import { NotFound, serverApi } from "@/lib/server/session";
-import type { LatestReading, MachineSummary, SeriesResponse } from "@/lib/types";
+import type { AlertSummary, LatestReading, MachineSummary, SeriesResponse } from "@/lib/types";
 
+import { AlertTimeline } from "./alert-timeline";
 import { type RangeKey, RANGES, Trends, parseRange } from "./trends";
 
 // New readings appear without a reload; the API is asked again at this interval.
 const REFRESH_SECONDS = 10;
+// The timeline shows at most this many of the latest run's newest alerts (the API's maximum).
+const TIMELINE_ALERTS = 200;
 
 export const metadata: Metadata = { title: "Machine" };
 
@@ -106,10 +109,12 @@ async function MachineDetail({ id, range }: { id: string; range: RangeKey }) {
   const path = `/machines/${encodeURIComponent(id)}`;
   let latest: LatestReading | null;
   let series: SeriesResponse | null;
+  let alerts: AlertSummary[];
   try {
-    [latest, series] = await Promise.all([
+    [latest, series, alerts] = await Promise.all([
       serverApi<LatestReading | null>(`${path}/latest`),
       serverApi<SeriesResponse | null>(`${path}/series?hours=${RANGES[range].hours}`),
+      serverApi<AlertSummary[]>(`/alerts?machine_id=${encodeURIComponent(id)}&limit=${TIMELINE_ALERTS}`),
     ]);
   } catch (error) {
     // The assignment can be removed between the two requests.
@@ -157,6 +162,7 @@ async function MachineDetail({ id, range }: { id: string; range: RangeKey }) {
             <Readings items={[MOTOR_CURRENT, OIL_TEMPERATURE]} latest={latest} />
           </Section>
           {series ? <Trends machineId={machine.id} series={series} range={range} /> : null}
+          {series ? <AlertTimeline alerts={alerts} series={series} /> : null}
           <Section title="Digital signals">
             <Signals latest={latest} />
           </Section>

@@ -19,7 +19,17 @@ export async function signIn(page: Page, email: string, next = "/") {
 }
 
 /** Calls the API from the page, with the CSRF token, like the app does. Returns the status. */
-export function apiStatus(page: Page, path: string, method = "GET", body?: unknown): Promise<number> {
+export async function apiStatus(page: Page, path: string, method = "GET", body?: unknown): Promise<number> {
+  return (await apiCall(page, path, method, body)).status;
+}
+
+/** Like apiStatus, and returns the JSON body too. */
+export function apiCall(
+  page: Page,
+  path: string,
+  method = "GET",
+  body?: unknown,
+): Promise<{ status: number; json: unknown }> {
   return page.evaluate(
     async ({ path, method, body }) => {
       const csrf = document.cookie
@@ -31,7 +41,7 @@ export function apiStatus(page: Page, path: string, method = "GET", body?: unkno
         headers: { "content-type": "application/json", "x-csrf-token": csrf ?? "" },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      return response.status;
+      return { status: response.status, json: await response.json().catch(() => null) };
     },
     { path, method, body },
   );

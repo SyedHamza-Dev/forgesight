@@ -7,13 +7,14 @@ The caller commits.
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import case, func, select, tuple_
 from sqlalchemy.orm import Session
 
 from app.modules.alerts.models import Alert
 from app.modules.assets import service as assets
 from app.modules.audit import service as audit
 from app.modules.detection import model
+from app.modules.detection.features import OFF_CURRENT_A
 from app.modules.detection.models import WindowScore
 from app.modules.identity.models import User
 from app.modules.identity.permissions import (
@@ -24,6 +25,7 @@ from app.modules.identity.permissions import (
     require,
 )
 from app.modules.telemetry import queries
+from app.modules.telemetry.models import Reading
 
 STATUSES = ("new", "acknowledged", "resolved")
 OUTCOMES = ("fault_found", "no_fault_found", "inconclusive")
@@ -54,11 +56,34 @@ class Outside:
 
 
 @dataclass
+class February:
+    """Reference values from the training month, as stored in the model."""
+
+    load_share_median: float  # median share of an hour under load
+    load_share_high: float  # upper limit of an hour's share under load
+    oil_max_high_c: float  # upper limit of a window's highest oil temperature
+    reservoirs_min_low_bar: float  # lower limit of a window's lowest reservoir pressure
+
+
+@dataclass
+class Facts:
+    """Plain measurements over the alert, from its first to its last high window."""
+
+    readings: int
+    load_share: float  # share of readings with the outlet valve open (under load)
+    motor_on_share: float  # share of readings with motor current at or above OFF_CURRENT_A
+    oil_max_c: float
+    reservoirs_min_bar: float
+    february: February | None  # None when the model's values are unavailable
+
+
+@dataclass
 class Evidence:
     scores: list[WindowScore]
     thresholds: dict[str, float]  # per detector, from the model that raised the alert
     peak: WindowScore | None  # the window with the alert's highest score
     outside: list[Outside] | None  # None when the model's limits are unavailable
+    facts: Facts | None  # None when no readings of the alert's period are stored
 
 
 def _visible_ids(db: Session, user: User) -> set[str]:
@@ -164,7 +189,49 @@ def evidence(db: Session, alert: Alert) -> Evidence:
             if (value := peak.features.get(name)) is not None
             and not limits.low <= value <= limits.high
         ]
-    return Evidence(scores=scores, thresholds=thresholds, peak=peak, outside=outside)
+    february = None
+    if same_model:
+        february = February(
+            load_share_median=detectors.medians["load_fraction_1h"],
+            load_share_high=detectors.limits["load_fraction_1h"].high,
+            oil_max_high_c=detectors.limits["oil_temperature_max"].high,
+            reservoirs_min_low_bar=detectors.limits["reservoirs_min"].low,
+        )
+    return Evidence(
+        scores=scores,
+        thresholds=thresholds,
+        peak=peak,
+        outside=outside,
+        facts=_facts(db, alert, february),
+    )
+
+
+def _facts(db: Session, alert: Alert, february: February | None) -> Facts | None:
+    row = db.execute(
+        select(
+            func.count(),
+            func.avg(case((Reading.dv_electric, 1.0), else_=0.0)),
+            func.avg(case((Reading.motor_current_a >= OFF_CURRENT_A, 1.0), else_=0.0)),
+            func.max(Reading.oil_temperature_c),
+            func.min(Reading.reservoirs_bar),
+        ).where(
+            Reading.machine_id == alert.machine_id,
+            Reading.replay_run_id == alert.replay_run_id,
+            Reading.event_time >= alert.started_at,
+            Reading.event_time < alert.ended_at,
+        )
+    ).one()
+    count, load, motor_on, oil_max, reservoirs_min = row
+    if not count:
+        return None
+    return Facts(
+        readings=count,
+        load_share=float(load),
+        motor_on_share=float(motor_on),
+        oil_max_c=oil_max,
+        reservoirs_min_bar=reservoirs_min,
+        february=february,
+    )
 
 
 def user_names(db: Session, alert: Alert) -> dict[int, str]:
