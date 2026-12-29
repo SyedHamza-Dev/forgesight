@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "created": "2026-12-29",
+  "purpose": "Retrieval evaluation set for M4, fixed before any search code exists (docs/plans/m4.md, step 4.1).",
+  "rules": [
+    "Questions and expected sections are not changed after search code is written, and the demonstration documents are not edited to fit a question.",
+    "Settings (search method, number of passages, insufficient-evidence threshold) are chosen on the dev split only; the test split is scored once.",
+    "An answerable question is a hit when at least one of the first 3 passages returned comes from one of its expected sections.",
+    "An unanswerable question is correct only when the answer is 'insufficient evidence'.",
+    "Questions with an engineer audience are asked twice: as an engineer (expected sections apply) and as an operator (expected answer is 'insufficient evidence', because DOC-07 is restricted).",
+    "'partial': true marks a question whose expected section is the best available but does not fully answer it."
+  ],
+  "questions": [
+    {"id": "Q01", "author": "owner", "split": "dev", "question": "why the oil temperature is rising?", "expected": [["DOC-03", "Possible causes of high oil temperature"]]},
+    {"id": "Q02", "author": "owner", "split": "test", "question": "why the air needs to be refilled too frequently?", "expected": [["DOC-02", "Signs in the data"]]},
+    {"id": "Q03", "author": "owner", "split": "dev", "question": "how much does a new compressor cost?", "expected": []},
+    {"id": "Q04", "author": "owner", "split": "test", "question": "do we need to upgrade our reservoir? which company brand is the best for this?", "expected": []},
+    {"id": "Q05", "author": "owner", "split": "dev", "question": "did someone switched On the compressor at the night?", "expected": []},
+    {"id": "Q06", "author": "owner", "split": "test", "question": "The train was parked all night then why and how did the air pressure got reduced?", "expected": [["DOC-05", "What happens"], ["DOC-02", "Signs in the data"], ["DOC-02", "How to look for the leak"]]},
+    {"id": "Q07", "author": "owner", "split": "dev", "question": "why is there water inside the tank when I drain it?", "expected": [["DOC-06", "Why the air is dried"], ["DOC-06", "Signs of a dryer problem"]]},
+    {"id": "Q08", "author": "owner", "split": "test", "question": "what happens to the brakes if the air pressure drops?", "expected": [["DOC-04", "Safety"]], "partial": true},
+    {"id": "Q09", "author": "owner", "split": "dev", "question": "what parts should be replaced every year?", "expected": [["DOC-07", "Every year"]], "audience": "engineer"},
+    {"id": "Q10", "author": "owner", "split": "test", "question": "how do I know if the compressor is working hard right now?", "expected": [["DOC-01", "Motor current and oil temperature"], ["DOC-01", "Digital signals"], ["DOC-01", "Operating cycle"]]},
+
+    {"id": "Q11", "author": "assistant", "split": "dev", "question": "What does the MPG signal do?", "expected": [["DOC-01", "Digital signals"]]},
+    {"id": "Q12", "author": "assistant", "split": "test", "question": "Which tower is in use when the Towers signal is active?", "expected": [["DOC-06", "How the two towers work"], ["DOC-01", "Digital signals"]]},
+    {"id": "Q13", "author": "assistant", "split": "test", "question": "The compressor keeps running and never seems to rest. Could air be escaping somewhere?", "expected": [["DOC-02", "Signs in the data"]]},
+    {"id": "Q14", "author": "assistant", "split": "dev", "question": "How can I find exactly where compressed air is escaping?", "expected": [["DOC-02", "How to look for the leak"]]},
+    {"id": "Q15", "author": "assistant", "split": "test", "question": "After fixing a hissing pipe, how do I confirm the problem is gone?", "expected": [["DOC-02", "After the repair"]]},
+    {"id": "Q16", "author": "assistant", "split": "dev", "question": "Is 60 degrees normal for the lubricant?", "expected": [["DOC-03", "Normal values"]]},
+    {"id": "Q17", "author": "assistant", "split": "test", "question": "Can I trust the oil level indicator?", "expected": [["DOC-01", "Digital signals"], ["DOC-03", "What to check"]]},
+    {"id": "Q18", "author": "assistant", "split": "dev", "question": "When is a hot compressor nothing to worry about?", "expected": [["DOC-03", "When it is not a problem"]]},
+    {"id": "Q19", "author": "assistant", "split": "dev", "question": "At what pressure does the warning switch trip?", "expected": [["DOC-04", "What the switch does"], ["DOC-01", "Digital signals"]]},
+    {"id": "Q20", "author": "assistant", "split": "test", "question": "The gauge stays under 7 bar even though the motor is running loaded. What now?", "expected": [["DOC-04", "What to check"], ["DOC-04", "Common reasons for an active LPS"]]},
+    {"id": "Q21", "author": "assistant", "split": "test", "question": "Why did the detectors raise an alert on the first morning after the weekend?", "expected": [["DOC-05", "Why detectors may raise an alert"]]},
+    {"id": "Q22", "author": "assistant", "split": "dev", "question": "How do I tell a normal morning charge from a real fault?", "expected": [["DOC-05", "How to tell a normal start-up from a problem"]]},
+    {"id": "Q23", "author": "assistant", "split": "dev", "question": "Why must compressed air be dried?", "expected": [["DOC-06", "Why the air is dried"]]},
+    {"id": "Q24", "author": "assistant", "split": "test", "question": "One drying column seems stuck and never hands over. Is that a problem?", "expected": [["DOC-06", "Signs of a dryer problem"]]},
+    {"id": "Q25", "author": "assistant", "split": "test", "question": "What safety steps come before opening up the compressor?", "expected": [["DOC-07", "Before any work"]], "audience": "engineer"},
+    {"id": "Q26", "author": "assistant", "split": "dev", "question": "How often should the reservoirs be drained?", "expected": [["DOC-07", "Weekly"]], "audience": "engineer"},
+    {"id": "Q27", "author": "assistant", "split": "test", "question": "What current does the motor draw when it turns but delivers no air?", "expected": [["DOC-01", "Motor current and oil temperature"]]},
+    {"id": "Q28", "author": "assistant", "split": "dev", "question": "Describe a normal cycle of the machine.", "expected": [["DOC-01", "Operating cycle"]]},
+
+    {"id": "Q29", "author": "assistant", "split": "test", "question": "What is the warranty period of the compressor?", "expected": []},
+    {"id": "Q30", "author": "assistant", "split": "dev", "question": "How do I replace the door motors of the train?", "expected": []},
+    {"id": "Q31", "author": "assistant", "split": "test", "question": "What torque should the reservoir bolts be tightened to?", "expected": []},
+    {"id": "Q32", "author": "assistant", "split": "dev", "question": "Which oil viscosity grade should be used?", "expected": []},
+    {"id": "Q33", "author": "assistant", "split": "test", "question": "Who manufactured this compressor?", "expected": []},
+    {"id": "Q34", "author": "assistant", "split": "dev", "question": "How many trains does the metro operator run?", "expected": []}
+  ]
+}
