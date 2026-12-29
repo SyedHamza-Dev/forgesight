@@ -11,6 +11,7 @@ from app.modules.identity import admin_api
 from app.modules.identity import api as identity_api
 from app.modules.identity.api import Database
 from app.modules.identity.permissions import PermissionDenied
+from app.modules.knowledge import api as knowledge_api
 from app.modules.telemetry import api as telemetry_api
 from app.modules.telemetry import machines_api, queries
 
@@ -24,6 +25,7 @@ app.include_router(audit_api.router)
 app.include_router(telemetry_api.router)
 app.include_router(machines_api.router)
 app.include_router(alerts_api.router)
+app.include_router(knowledge_api.router)
 
 
 @app.middleware("http")

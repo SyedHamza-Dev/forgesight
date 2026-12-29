@@ -29,6 +29,10 @@
        "What the data looks like"
       ]
      ],
+     "top_scores": [
+      0.1,
+      0.1
+     ],
      "rank": null,
      "hit": false
     },
@@ -38,6 +42,7 @@
      "role": "operator",
      "top_score": null,
      "top": [],
+     "top_scores": [],
      "rank": null,
      "hit": false
     },
@@ -47,6 +52,7 @@
      "role": "operator",
      "top_score": null,
      "top": [],
+     "top_scores": [],
      "rank": null,
      "hit": false
     },
@@ -56,6 +62,7 @@
      "role": "operator",
      "top_score": null,
      "top": [],
+     "top_scores": [],
      "rank": null,
      "hit": false
     },
@@ -65,6 +72,7 @@
      "role": "engineer",
      "top_score": null,
      "top": [],
+     "top_scores": [],
      "rank": null,
      "hit": false,
      "operator_saw_restricted": false
@@ -80,6 +88,9 @@
        "Digital signals"
       ]
      ],
+     "top_scores": [
+      0.002222
+     ],
      "rank": 1,
      "hit": true
     },
@@ -89,6 +100,7 @@
      "role": "operator",
      "top_score": null,
      "top": [],
+     "top_scores": [],
      "rank": null,
      "hit": false
     },
@@ -98,6 +110,7 @@
      "role": "operator",
      "top_score": null,
      "top": [],
+     "top_scores": [],
      "rank": null,
      "hit": false
     },
@@ -107,6 +120,7 @@
      "role": "operator",
      "top_score": null,
      "top": [],
+     "top_scores": [],
      "rank": null,
      "hit": false
     },
@@ -116,6 +130,7 @@
      "role": "operator",
      "top_score": null,
      "top": [],
+     "top_scores": [],
      "rank": null,
      "hit": false
     },
@@ -125,6 +140,7 @@
      "role": "operator",
      "top_score": null,
      "top": [],
+     "top_scores": [],
      "rank": null,
      "hit": false
     },
@@ -134,6 +150,7 @@
      "role": "operator",
      "top_score": null,
      "top": [],
+     "top_scores": [],
      "rank": null,
      "hit": false
     },
@@ -148,6 +165,9 @@
        "What to check"
       ]
      ],
+     "top_scores": [
+      0.005263
+     ],
      "rank": null,
      "hit": false,
      "operator_saw_restricted": false
@@ -158,6 +178,7 @@
      "role": "operator",
      "top_score": null,
      "top": [],
+     "top_scores": [],
      "rank": null,
      "hit": false
     },
@@ -167,6 +188,7 @@
      "role": "operator",
      "top_score": null,
      "top": [],
+     "top_scores": [],
      "rank": null,
      "hit": false
     },
@@ -176,6 +198,7 @@
      "role": "operator",
      "top_score": null,
      "top": [],
+     "top_scores": [],
      "rank": null,
      "hit": false
     },
@@ -185,6 +208,7 @@
      "role": "operator",
      "top_score": null,
      "top": [],
+     "top_scores": [],
      "rank": null,
      "hit": false
     }
@@ -221,6 +245,11 @@
        "Motor current and oil temperature"
       ]
      ],
+     "top_scores": [
+      0.5,
+      0.5,
+      0.4
+     ],
      "rank": 1,
      "hit": true
     },
@@ -242,6 +271,11 @@
        "DOC-03",
        "Possible causes of high oil temperature"
       ]
+     ],
+     "top_scores": [
+      0.3,
+      0.3,
+      0.3
      ],
      "rank": null,
      "hit": false
@@ -265,6 +299,11 @@
        "What the switch does"
       ]
      ],
+     "top_scores": [
+      0.4,
+      0.3,
+      0.3
+     ],
      "rank": null,
      "hit": false
     },
@@ -287,6 +326,11 @@
        "How to look for the leak"
       ]
      ],
+     "top_scores": [
+      0.2,
+      0.2,
+      0.1
+     ],
      "rank": 1,
      "hit": true
     },
@@ -308,6 +352,11 @@
        "DOC-01",
        "Digital signals"
       ]
+     ],
+     "top_scores": [
+      0.3,
+      0.1,
+      0.1
      ],
      "rank": 1,
      "hit": true,
@@ -332,6 +381,11 @@
        "What to check"
       ]
      ],
+     "top_scores": [
+      0.2,
+      0.2,
+      0.1
+     ],
      "rank": 1,
      "hit": true
     },
@@ -353,6 +407,11 @@
        "DOC-06",
        "Why the air is dried"
       ]
+     ],
+     "top_scores": [
+      0.6,
+      0.5,
+      0.5
      ],
      "rank": 7,
      "hit": false
@@ -376,6 +435,11 @@
        "When it is not a problem"
       ]
      ],
+     "top_scores": [
+      0.1,
+      0.1,
+      0.1
+     ],
      "rank": 2,
      "hit": true
     },
@@ -397,6 +461,11 @@
        "DOC-01",
        "Operating cycle"
       ]
+     ],
+     "top_scores": [
+      0.3,
+      0.3,
+      0.2
      ],
      "rank": null,
      "hit": false
@@ -420,6 +489,11 @@
        "What the switch does"
       ]
      ],
+     "top_scores": [
+      0.7,
+      0.6,
+      0.5
+     ],
      "rank": 2,
      "hit": true
     },
@@ -441,6 +515,11 @@
        "DOC-04",
        "What to check"
       ]
+     ],
+     "top_scores": [
+      0.3,
+      0.2,
+      0.2
      ],
      "rank": 1,
      "hit": true
@@ -464,6 +543,11 @@
        "Digital signals"
       ]
      ],
+     "top_scores": [
+      0.6,
+      0.6,
+      0.5
+     ],
      "rank": 2,
      "hit": true
     },
@@ -485,6 +569,11 @@
        "DOC-04",
        "What to check"
       ]
+     ],
+     "top_scores": [
+      0.3,
+      0.2,
+      0.2
      ],
      "rank": 7,
      "hit": false,
@@ -509,6 +598,11 @@
        "What the compressor does"
       ]
      ],
+     "top_scores": [
+      0.3,
+      0.2,
+      0.1
+     ],
      "rank": 1,
      "hit": true
     },
@@ -530,6 +624,11 @@
        "DOC-01",
        "Operating cycle"
       ]
+     ],
+     "top_scores": [
+      0.4,
+      0.3,
+      0.2
      ],
      "rank": null,
      "hit": false
@@ -553,6 +652,11 @@
        "What to check"
       ]
      ],
+     "top_scores": [
+      0.4,
+      0.4,
+      0.4
+     ],
      "rank": null,
      "hit": false
     },
@@ -575,6 +679,11 @@
        "What the compressor does"
       ]
      ],
+     "top_scores": [
+      0.5,
+      0.4,
+      0.3
+     ],
      "rank": null,
      "hit": false
     }
@@ -589,7 +698,9 @@
     "unanswerable_with_no_passage": 0,
     "restricted_leaks": 0,
     "lowest_answerable_top_score": 0.640947,
-    "highest_unanswerable_top_score": 0.660707
+    "highest_unanswerable_top_score": 0.660707,
+    "threshold": 0.67,
+    "correct_decisions": 16
    },
    "questions": [
     {
@@ -610,6 +721,11 @@
        "DOC-05",
        "What happens"
       ]
+     ],
+     "top_scores": [
+      0.785215,
+      0.769141,
+      0.68492
      ],
      "rank": 1,
      "hit": true
@@ -633,6 +749,11 @@
        "What to check"
       ]
      ],
+     "top_scores": [
+      0.644188,
+      0.637916,
+      0.627985
+     ],
      "rank": null,
      "hit": false
     },
@@ -654,6 +775,11 @@
        "DOC-04",
        "What the switch does"
       ]
+     ],
+     "top_scores": [
+      0.660707,
+      0.660342,
+      0.655207
      ],
      "rank": null,
      "hit": false
@@ -677,6 +803,11 @@
        "How the two towers work"
       ]
      ],
+     "top_scores": [
+      0.67808,
+      0.654186,
+      0.621998
+     ],
      "rank": 1,
      "hit": true
     },
@@ -698,6 +829,11 @@
        "DOC-07",
        "After maintenance"
       ]
+     ],
+     "top_scores": [
+      0.69222,
+      0.662509,
+      0.636887
      ],
      "rank": 1,
      "hit": true,
@@ -722,6 +858,11 @@
        "How the two towers work"
       ]
      ],
+     "top_scores": [
+      0.640947,
+      0.609707,
+      0.607214
+     ],
      "rank": 1,
      "hit": true
     },
@@ -743,6 +884,11 @@
        "DOC-01",
        "What the compressor does"
       ]
+     ],
+     "top_scores": [
+      0.711592,
+      0.693469,
+      0.681385
      ],
      "rank": 1,
      "hit": true
@@ -766,6 +912,11 @@
        "What happens"
       ]
      ],
+     "top_scores": [
+      0.70114,
+      0.643235,
+      0.628417
+     ],
      "rank": 1,
      "hit": true
     },
@@ -787,6 +938,11 @@
        "DOC-03",
        "Normal values"
       ]
+     ],
+     "top_scores": [
+      0.74721,
+      0.711226,
+      0.692002
      ],
      "rank": 1,
      "hit": true
@@ -810,6 +966,11 @@
        "Pressure sensors"
       ]
      ],
+     "top_scores": [
+      0.77245,
+      0.697697,
+      0.673337
+     ],
      "rank": 1,
      "hit": true
     },
@@ -831,6 +992,11 @@
        "DOC-05",
        "Why detectors may raise an alert"
       ]
+     ],
+     "top_scores": [
+      0.681567,
+      0.64658,
+      0.611005
      ],
      "rank": 1,
      "hit": true
@@ -854,6 +1020,11 @@
        "What the compressor does"
       ]
      ],
+     "top_scores": [
+      0.847148,
+      0.692022,
+      0.666898
+     ],
      "rank": 1,
      "hit": true
     },
@@ -875,6 +1046,11 @@
        "DOC-06",
        "What to check"
       ]
+     ],
+     "top_scores": [
+      0.73576,
+      0.7007,
+      0.693234
      ],
      "rank": 1,
      "hit": true,
@@ -899,6 +1075,11 @@
        "What the data looks like"
       ]
      ],
+     "top_scores": [
+      0.748343,
+      0.688389,
+      0.686759
+     ],
      "rank": 1,
      "hit": true
     },
@@ -920,6 +1101,11 @@
        "DOC-05",
        "What happens"
       ]
+     ],
+     "top_scores": [
+      0.655834,
+      0.60688,
+      0.598259
      ],
      "rank": null,
      "hit": false
@@ -943,6 +1129,11 @@
        "What to check"
       ]
      ],
+     "top_scores": [
+      0.650192,
+      0.620544,
+      0.612317
+     ],
      "rank": null,
      "hit": false
     },
@@ -965,10 +1156,24 @@
        "Signs in the data"
       ]
      ],
+     "top_scores": [
+      0.616191,
+      0.600208,
+      0.570354
+     ],
      "rank": null,
      "hit": false
     }
-   ]
+   ],
+   "threshold_rule": {
+    "correct": 16,
+    "of": 17,
+    "gap": [
+     0.666898,
+     0.673337
+    ],
+    "threshold": 0.67
+   }
   }
  }
 }

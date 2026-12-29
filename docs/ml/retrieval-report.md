@@ -55,3 +55,16 @@ on the dev split, then the test split is scored once.
 
 The `all-minilm` row comes from a spike script on the same dev questions, not from
 `evaluate_retrieval.py`.
+
+## 4.5 Insufficient-evidence threshold (dev split, 2026-12-29)
+A passage counts as evidence only if its cosine similarity is at least the threshold. A question
+is decided correctly when an answerable one keeps a passage and an unanswerable one keeps none.
+The rule (`choose_threshold` in `scripts/evaluate_retrieval.py`): take the threshold with the
+most correct dev decisions; among ties, the middle of the widest gap between top scores; round
+to 2 decimals.
+
+**Chosen: 0.67 for `nomic-embed-text`**, 16 of 17 dev decisions correct (gap 0.6669 to
+0.6733). The one wrong decision is Q11 ("What does the MPG signal do?", 0.641): its section is
+found first, but its score is under the line, so the API answers "insufficient evidence". The
+threshold is in `app/modules/knowledge/service.py` and was committed before the test split was
+scored.

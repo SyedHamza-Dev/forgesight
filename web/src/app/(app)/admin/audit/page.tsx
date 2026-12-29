@@ -44,6 +44,8 @@ const ACTIONS: Record<string, string> = {
   "alert.acknowledge": "Alert acknowledged",
   "alert.resolve": "Alert resolved",
   "document.import": "Document imported",
+  "document.search": "Documents searched",
+  "document.view": "Document viewed",
 };
 
 function actionLabel(action: string): string {

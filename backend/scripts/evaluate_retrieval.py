@@ -29,6 +29,7 @@ from app.modules.knowledge.search import (  # noqa: E402
     embedding_search,
     keyword_search,
 )
+from app.modules.knowledge.service import THRESHOLDS  # noqa: E402
 
 QUESTIONS = BACKEND / "knowledge" / "questions.json"
 TOP = 3  # a hit is an expected section among the first TOP passages
@@ -56,6 +57,7 @@ def score_question(db: Session, question: dict, search) -> dict:
         "role": role,
         "top_score": round(hits[0].score, 6) if hits else None,
         "top": [list(f) for f in found[:TOP]],
+        "top_scores": [round(h.score, 6) for h in hits[:TOP]],
         "rank": rank,
         "hit": rank is not None and rank <= TOP,
     }
@@ -82,6 +84,37 @@ def summarise(results: list[dict]) -> dict:
         "highest_unanswerable_top_score": max(
             (r["top_score"] for r in unanswerable if r["top_score"] is not None), default=None
         ),
+    }
+
+
+def correct(result: dict, threshold: float) -> bool:
+    """With passages below the threshold dropped: an answerable question needs an expected
+    section among those left in the first TOP; an unanswerable one needs none left."""
+    if not result["answerable"]:
+        return result["top_score"] is None or result["top_score"] < threshold
+    rank = result["rank"]
+    return rank is not None and rank <= TOP and result["top_scores"][rank - 1] >= threshold
+
+
+def choose_threshold(results: list[dict]) -> dict:
+    """The rule fixed for step 4.5: of all thresholds, take those with the most correct
+    decisions on the dev split; among them, the middle of the widest gap between two
+    neighbouring scores, rounded to two decimals if that stays inside the gap."""
+    scores = sorted({s for r in results for s in r["top_scores"]})
+    gaps = list(zip([0.0, *scores], [*scores, 1.0], strict=True))
+    best = None
+    for low, high in gaps:
+        middle = (low + high) / 2
+        key = (sum(correct(r, middle) for r in results), high - low)
+        if best is None or key > best[0]:
+            best = (key, low, high, middle)
+    (count, _), low, high, middle = best
+    rounded = round(middle, 2)
+    return {
+        "correct": count,
+        "of": len(results),
+        "gap": [low, high],
+        "threshold": rounded if low < rounded <= high else round(middle, 6),
     }
 
 
@@ -136,9 +169,20 @@ def main() -> None:
                 "summary": summarise(results),
                 "questions": results,
             }
+            if name.startswith("embedding_"):
+                model = name.removeprefix("embedding_")
+                entry = report["methods"][name]
+                if args.split == "dev":
+                    entry["threshold_rule"] = choose_threshold(results)
+                if model in THRESHOLDS:
+                    t = THRESHOLDS[model]
+                    entry["summary"]["threshold"] = t
+                    entry["summary"]["correct_decisions"] = sum(correct(r, t) for r in results)
 
     for method, data in report["methods"].items():
         print(f"\n{method}: {json.dumps(data['summary'])}")
+        if "threshold_rule" in data:
+            print(f"  threshold rule on this split: {json.dumps(data['threshold_rule'])}")
         for r in data["questions"]:
             kind = "answerable" if r["answerable"] else "no answer "
             print(

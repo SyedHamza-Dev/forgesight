@@ -61,6 +61,12 @@ The replayer has a separate service credential that can only publish events.
   document the caller may read; `documents.read_restricted` (engineer, admin) adds the
   restricted ones (`knowledge/search.py`). Search is not machine-scoped: the documents describe
   the compressor type, not one machine.
+- `POST /knowledge/search` returns at most 3 passages the caller may read, each with document,
+  section and demonstration label. Each search is audited as `document.search` without the
+  question text, which may hold details people did not mean to keep.
+- `GET /knowledge/documents` lists only readable documents. `GET /knowledge/documents/{id}`
+  answers 404 for both an unknown and a restricted document, so an operator cannot learn which
+  restricted documents exist; each such refusal is audited as `document.view` denied.
 
 ## Audit entry
 actor, actor type, action, resource type and id, outcome (allowed / denied / failed), timestamp (UTC),
