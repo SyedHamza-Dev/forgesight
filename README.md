@@ -34,6 +34,7 @@ cd backend
 uv sync
 uv run python -m alembic upgrade head       # create tables and the application role
 uv run python -m app.cli create-admin       # prompts for email, name and password
+uv run python -m app.cli import-documents   # the demonstration documents in knowledge/demo/
 uv run python -m uvicorn app.main:app --port 8000 --reload   # http://127.0.0.1:8000/docs
 ```
 

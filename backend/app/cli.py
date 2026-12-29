@@ -3,17 +3,20 @@
 python -m app.cli create-admin
 python -m app.cli create-ingest-key NAME
 python -m app.cli revoke-ingest-key NAME
+python -m app.cli import-documents [FOLDER]
 """
 
 import argparse
 import getpass
 import sys
+from pathlib import Path
 
 from sqlalchemy.orm import Session
 
 from app.db import get_engine
 from app.modules.identity import service as identity
 from app.modules.identity import service_credentials
+from app.modules.knowledge import importer
 
 
 def create_admin() -> int:
@@ -65,18 +68,37 @@ def revoke_ingest_key(name: str) -> int:
     return 0
 
 
-def main() -> int:
+def import_documents(folder: Path) -> int:
+    try:
+        parsed = importer.parse_folder(folder)
+    except (importer.DocumentError, OSError) as error:
+        print(f"Nothing imported. {error}", file=sys.stderr)
+        return 1
+    with Session(get_engine()) as db:
+        results = importer.import_documents(db, parsed)
+        db.commit()
+    for result in results:
+        print(f"{result.document_id}: {result.status}, {result.passages} passages")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("create-admin", help="create an admin user (prompts)")
     for command in ("create-ingest-key", "revoke-ingest-key"):
         commands.add_parser(command).add_argument("name", help="for example: replayer")
-    args = parser.parse_args()
+    commands.add_parser("import-documents", help="import Markdown documents").add_argument(
+        "folder", nargs="?", type=Path, default=importer.DEMO_DIR
+    )
+    args = parser.parse_args(argv)
 
     if args.command == "create-admin":
         return create_admin()
     if args.command == "create-ingest-key":
         return create_ingest_key(args.name)
+    if args.command == "import-documents":
+        return import_documents(args.folder)
     return revoke_ingest_key(args.name)
 
 
