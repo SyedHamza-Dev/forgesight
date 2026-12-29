@@ -1,0 +1,1153 @@
+{
+ "split": "test",
+ "top": 3,
+ "methods": {
+  "keyword_all_words": {
+   "summary": {
+    "answerable": 13,
+    "hits_at_3": 1,
+    "answerable_with_no_passage": 12,
+    "unanswerable": 4,
+    "unanswerable_with_no_passage": 4,
+    "restricted_leaks": 0,
+    "lowest_answerable_top_score": 0.015726,
+    "highest_unanswerable_top_score": null
+   },
+   "questions": [
+    {
+     "id": "Q02",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q04",
+     "answerable": false,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q06",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q08",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q10",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q12",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.015726,
+     "top": [
+      [
+       "DOC-06",
+       "How the two towers work"
+      ],
+      [
+       "DOC-01",
+       "Digital signals"
+      ]
+     ],
+     "top_scores": [
+      0.015726,
+      0.00303
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q13",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q15",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q17",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q20",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q21",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q24",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q25",
+     "answerable": true,
+     "role": "engineer",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false,
+     "operator_saw_restricted": false
+    },
+    {
+     "id": "Q27",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q29",
+     "answerable": false,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q31",
+     "answerable": false,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q33",
+     "answerable": false,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "top_scores": [],
+     "rank": null,
+     "hit": false
+    }
+   ]
+  },
+  "keyword_any_word": {
+   "summary": {
+    "answerable": 13,
+    "hits_at_3": 6,
+    "answerable_with_no_passage": 0,
+    "unanswerable": 4,
+    "unanswerable_with_no_passage": 0,
+    "restricted_leaks": 0,
+    "lowest_answerable_top_score": 0.2,
+    "highest_unanswerable_top_score": 0.3
+   },
+   "questions": [
+    {
+     "id": "Q02",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.5,
+     "top": [
+      [
+       "DOC-04",
+       "Common reasons for an active LPS"
+      ],
+      [
+       "DOC-02",
+       "Why air leaks matter"
+      ],
+      [
+       "DOC-06",
+       "Why the air is dried"
+      ]
+     ],
+     "top_scores": [
+      0.5,
+      0.4,
+      0.4
+     ],
+     "rank": 8,
+     "hit": false
+    },
+    {
+     "id": "Q04",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.2,
+     "top": [
+      [
+       "DOC-01",
+       "What the compressor does"
+      ],
+      [
+       "DOC-04",
+       "Common reasons for an active LPS"
+      ],
+      [
+       "DOC-04",
+       "What to check"
+      ]
+     ],
+     "top_scores": [
+      0.2,
+      0.2,
+      0.2
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q06",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 1.0,
+     "top": [
+      [
+       "DOC-01",
+       "Pressure sensors"
+      ],
+      [
+       "DOC-01",
+       "Digital signals"
+      ],
+      [
+       "DOC-04",
+       "Common reasons for an active LPS"
+      ]
+     ],
+     "top_scores": [
+      1.0,
+      0.7,
+      0.6
+     ],
+     "rank": 5,
+     "hit": false
+    },
+    {
+     "id": "Q08",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 1.1,
+     "top": [
+      [
+       "DOC-01",
+       "Pressure sensors"
+      ],
+      [
+       "DOC-01",
+       "Digital signals"
+      ],
+      [
+       "DOC-04",
+       "Common reasons for an active LPS"
+      ]
+     ],
+     "top_scores": [
+      1.1,
+      0.8,
+      0.5
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q10",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.3,
+     "top": [
+      [
+       "DOC-01",
+       "What the compressor does"
+      ],
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-01",
+       "Digital signals"
+      ]
+     ],
+     "top_scores": [
+      0.3,
+      0.2,
+      0.2
+     ],
+     "rank": 2,
+     "hit": true
+    },
+    {
+     "id": "Q12",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 1.4,
+     "top": [
+      [
+       "DOC-01",
+       "Digital signals"
+      ],
+      [
+       "DOC-06",
+       "How the two towers work"
+      ],
+      [
+       "DOC-04",
+       "What the switch does"
+      ]
+     ],
+     "top_scores": [
+      1.4,
+      1.3,
+      0.4
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q13",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.9,
+     "top": [
+      [
+       "DOC-04",
+       "Common reasons for an active LPS"
+      ],
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-02",
+       "Why air leaks matter"
+      ]
+     ],
+     "top_scores": [
+      0.9,
+      0.7,
+      0.7
+     ],
+     "rank": 5,
+     "hit": false
+    },
+    {
+     "id": "Q15",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.2,
+     "top": [
+      [
+       "DOC-02",
+       "How to look for the leak"
+      ],
+      [
+       "DOC-01",
+       "Digital signals"
+      ],
+      [
+       "DOC-03",
+       "What to check"
+      ]
+     ],
+     "top_scores": [
+      0.2,
+      0.1,
+      0.1
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q17",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.6,
+     "top": [
+      [
+       "DOC-03",
+       "What to check"
+      ],
+      [
+       "DOC-03",
+       "Possible causes of high oil temperature"
+      ],
+      [
+       "DOC-01",
+       "Digital signals"
+      ]
+     ],
+     "top_scores": [
+      0.6,
+      0.5,
+      0.4
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q20",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 1.0,
+     "top": [
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-02",
+       "Signs in the data"
+      ],
+      [
+       "DOC-04",
+       "What to check"
+      ]
+     ],
+     "top_scores": [
+      1.0,
+      0.7,
+      0.7
+     ],
+     "rank": 3,
+     "hit": true
+    },
+    {
+     "id": "Q21",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.7,
+     "top": [
+      [
+       "DOC-05",
+       "Why detectors may raise an alert"
+      ],
+      [
+       "DOC-03",
+       "What to check"
+      ],
+      [
+       "DOC-05",
+       "How to tell a normal start-up from a problem"
+      ]
+     ],
+     "top_scores": [
+      0.7,
+      0.1,
+      0.1
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q24",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.4,
+     "top": [
+      [
+       "DOC-06",
+       "How the two towers work"
+      ],
+      [
+       "DOC-01",
+       "Digital signals"
+      ],
+      [
+       "DOC-01",
+       "What the compressor does"
+      ]
+     ],
+     "top_scores": [
+      0.4,
+      0.3,
+      0.2
+     ],
+     "rank": 4,
+     "hit": false
+    },
+    {
+     "id": "Q25",
+     "answerable": true,
+     "role": "engineer",
+     "top_score": 0.3,
+     "top": [
+      [
+       "DOC-01",
+       "What the compressor does"
+      ],
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-01",
+       "Digital signals"
+      ]
+     ],
+     "top_scores": [
+      0.3,
+      0.2,
+      0.2
+     ],
+     "rank": null,
+     "hit": false,
+     "operator_saw_restricted": false
+    },
+    {
+     "id": "Q27",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.5,
+     "top": [
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-01",
+       "Motor current and oil temperature"
+      ],
+      [
+       "DOC-04",
+       "Common reasons for an active LPS"
+      ]
+     ],
+     "top_scores": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "rank": 2,
+     "hit": true
+    },
+    {
+     "id": "Q29",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.3,
+     "top": [
+      [
+       "DOC-01",
+       "What the compressor does"
+      ],
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-01",
+       "Digital signals"
+      ]
+     ],
+     "top_scores": [
+      0.3,
+      0.2,
+      0.2
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q31",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.2,
+     "top": [
+      [
+       "DOC-04",
+       "What to check"
+      ],
+      [
+       "DOC-05",
+       "How to tell a normal start-up from a problem"
+      ],
+      [
+       "DOC-01",
+       "What the compressor does"
+      ]
+     ],
+     "top_scores": [
+      0.2,
+      0.2,
+      0.1
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q33",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.3,
+     "top": [
+      [
+       "DOC-01",
+       "What the compressor does"
+      ],
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-01",
+       "Digital signals"
+      ]
+     ],
+     "top_scores": [
+      0.3,
+      0.2,
+      0.2
+     ],
+     "rank": null,
+     "hit": false
+    }
+   ]
+  },
+  "embedding_nomic-embed-text": {
+   "summary": {
+    "answerable": 13,
+    "hits_at_3": 11,
+    "answerable_with_no_passage": 0,
+    "unanswerable": 4,
+    "unanswerable_with_no_passage": 0,
+    "restricted_leaks": 0,
+    "lowest_answerable_top_score": 0.675805,
+    "highest_unanswerable_top_score": 0.713441,
+    "threshold": 0.67,
+    "correct_decisions": 12
+   },
+   "questions": [
+    {
+     "id": "Q02",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.711751,
+     "top": [
+      [
+       "DOC-06",
+       "Why the air is dried"
+      ],
+      [
+       "DOC-02",
+       "Signs in the data"
+      ],
+      [
+       "DOC-04",
+       "Common reasons for an active LPS"
+      ]
+     ],
+     "top_scores": [
+      0.711751,
+      0.681841,
+      0.670567
+     ],
+     "rank": 2,
+     "hit": true
+    },
+    {
+     "id": "Q04",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.629002,
+     "top": [
+      [
+       "DOC-06",
+       "What to check"
+      ],
+      [
+       "DOC-02",
+       "Signs in the data"
+      ],
+      [
+       "DOC-05",
+       "How to tell a normal start-up from a problem"
+      ]
+     ],
+     "top_scores": [
+      0.629002,
+      0.600839,
+      0.59279
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q06",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.775353,
+     "top": [
+      [
+       "DOC-05",
+       "What happens"
+      ],
+      [
+       "DOC-02",
+       "Signs in the data"
+      ],
+      [
+       "DOC-04",
+       "Common reasons for an active LPS"
+      ]
+     ],
+     "top_scores": [
+      0.775353,
+      0.715506,
+      0.692867
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q08",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.721657,
+     "top": [
+      [
+       "DOC-05",
+       "What happens"
+      ],
+      [
+       "DOC-04",
+       "Safety"
+      ],
+      [
+       "DOC-04",
+       "What the switch does"
+      ]
+     ],
+     "top_scores": [
+      0.721657,
+      0.71754,
+      0.686725
+     ],
+     "rank": 2,
+     "hit": true
+    },
+    {
+     "id": "Q10",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.803707,
+     "top": [
+      [
+       "DOC-04",
+       "What to check"
+      ],
+      [
+       "DOC-03",
+       "What to check"
+      ],
+      [
+       "DOC-05",
+       "How to tell a normal start-up from a problem"
+      ]
+     ],
+     "top_scores": [
+      0.803707,
+      0.78835,
+      0.773867
+     ],
+     "rank": 5,
+     "hit": false
+    },
+    {
+     "id": "Q12",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.724817,
+     "top": [
+      [
+       "DOC-06",
+       "How the two towers work"
+      ],
+      [
+       "DOC-01",
+       "Digital signals"
+      ],
+      [
+       "DOC-06",
+       "What to check"
+      ]
+     ],
+     "top_scores": [
+      0.724817,
+      0.72272,
+      0.645857
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q13",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.783941,
+     "top": [
+      [
+       "DOC-02",
+       "Signs in the data"
+      ],
+      [
+       "DOC-02",
+       "Why air leaks matter"
+      ],
+      [
+       "DOC-01",
+       "Operating cycle"
+      ]
+     ],
+     "top_scores": [
+      0.783941,
+      0.779681,
+      0.769908
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q15",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.6955,
+     "top": [
+      [
+       "DOC-02",
+       "How to look for the leak"
+      ],
+      [
+       "DOC-05",
+       "How to tell a normal start-up from a problem"
+      ],
+      [
+       "DOC-02",
+       "After the repair"
+      ]
+     ],
+     "top_scores": [
+      0.6955,
+      0.661284,
+      0.654042
+     ],
+     "rank": 3,
+     "hit": true
+    },
+    {
+     "id": "Q17",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.675805,
+     "top": [
+      [
+       "DOC-03",
+       "What to check"
+      ],
+      [
+       "DOC-03",
+       "Normal values"
+      ],
+      [
+       "DOC-01",
+       "Motor current and oil temperature"
+      ]
+     ],
+     "top_scores": [
+      0.675805,
+      0.647849,
+      0.61636
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q20",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.707512,
+     "top": [
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-05",
+       "What happens"
+      ],
+      [
+       "DOC-05",
+       "What the data looks like"
+      ]
+     ],
+     "top_scores": [
+      0.707512,
+      0.69396,
+      0.69326
+     ],
+     "rank": 6,
+     "hit": false
+    },
+    {
+     "id": "Q21",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.763336,
+     "top": [
+      [
+       "DOC-05",
+       "Why detectors may raise an alert"
+      ],
+      [
+       "DOC-03",
+       "When it is not a problem"
+      ],
+      [
+       "DOC-04",
+       "Common reasons for an active LPS"
+      ]
+     ],
+     "top_scores": [
+      0.763336,
+      0.601364,
+      0.589724
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q24",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.732488,
+     "top": [
+      [
+       "DOC-06",
+       "Signs of a dryer problem"
+      ],
+      [
+       "DOC-06",
+       "How the two towers work"
+      ],
+      [
+       "DOC-06",
+       "Why the air is dried"
+      ]
+     ],
+     "top_scores": [
+      0.732488,
+      0.654512,
+      0.650124
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q25",
+     "answerable": true,
+     "role": "engineer",
+     "top_score": 0.742363,
+     "top": [
+      [
+       "DOC-05",
+       "How to tell a normal start-up from a problem"
+      ],
+      [
+       "DOC-07",
+       "Before any work"
+      ],
+      [
+       "DOC-07",
+       "Every year"
+      ]
+     ],
+     "top_scores": [
+      0.742363,
+      0.73978,
+      0.727441
+     ],
+     "rank": 2,
+     "hit": true,
+     "operator_saw_restricted": false
+    },
+    {
+     "id": "Q27",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.682751,
+     "top": [
+      [
+       "DOC-01",
+       "Motor current and oil temperature"
+      ],
+      [
+       "DOC-04",
+       "What the switch does"
+      ],
+      [
+       "DOC-01",
+       "What the compressor does"
+      ]
+     ],
+     "top_scores": [
+      0.682751,
+      0.646716,
+      0.638045
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q29",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.713441,
+     "top": [
+      [
+       "DOC-05",
+       "What the data looks like"
+      ],
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-04",
+       "What to check"
+      ]
+     ],
+     "top_scores": [
+      0.713441,
+      0.705446,
+      0.685645
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q31",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.671718,
+     "top": [
+      [
+       "DOC-05",
+       "What the data looks like"
+      ],
+      [
+       "DOC-05",
+       "What happens"
+      ],
+      [
+       "DOC-05",
+       "How to tell a normal start-up from a problem"
+      ]
+     ],
+     "top_scores": [
+      0.671718,
+      0.654386,
+      0.643408
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q33",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.640266,
+     "top": [
+      [
+       "DOC-01",
+       "What the compressor does"
+      ],
+      [
+       "DOC-05",
+       "What the data looks like"
+      ],
+      [
+       "DOC-01",
+       "Pressure sensors"
+      ]
+     ],
+     "top_scores": [
+      0.640266,
+      0.586886,
+      0.584751
+     ],
+     "rank": null,
+     "hit": false
+    }
+   ]
+  }
+ }
+}

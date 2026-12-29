@@ -68,3 +68,29 @@ to 2 decimals.
 found first, but its score is under the line, so the API answers "insufficient evidence". The
 threshold is in `app/modules/knowledge/service.py` and was committed before the test split was
 scored.
+
+## 4.5 Test split, scored once (2026-12-29)
+Scored once after the threshold was committed (`ae9dece`), with
+`scripts/evaluate_retrieval.py --split test --final`; results in `docs/ml/retrieval-test.json`.
+Nothing is tuned on these results.
+
+| Method | Expected section in the first 3 (of 13) | Correct decisions at 0.67 (of 17) | Restricted leaks |
+|---|---|---|---|
+| Keyword, `any_word` | 6 | not applicable | 0 |
+| **`nomic-embed-text`** | **11** | **12** | **0** |
+
+Dev gave 12 of 12 and 16 of 17, so the test split is clearly worse. The five wrong decisions:
+
+- **Answer not found (Q10, Q20).** Q10 (owner, "how do I know if the compressor is working
+  hard right now?") ranked its section fifth; Q20 ("gauge stays under 7 bar … motor running
+  loaded") sixth. Both got confident but wrong passages (scores 0.70 to 0.80).
+- **Answer found but under the line (Q15).** "After the repair" was third with 0.654, so it is
+  dropped and only the two other passages are shown.
+- **Unanswerable but above the line (Q29, Q31).** "Warranty period" (0.713) and "torque for the
+  reservoir bolts" (0.672) would be answered with unrelated passages instead of "insufficient
+  evidence". Q04 and Q33 were correctly refused.
+
+What this means: on new questions a single similarity threshold refuses some questions it should
+answer and answers some it should refuse, so a returned passage is a pointer to read, not proof
+that the question is answered. The screens (4.6) say this next to every result. M5 will check
+whether the cited passage really answers before any explanation is written.
