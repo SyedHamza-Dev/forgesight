@@ -9,6 +9,8 @@
 | Run investigation | no | yes | yes |
 | View tickets | assigned machines | assigned machines | all |
 | Create or update tickets | no | yes | yes |
+| Search and read documents for everyone | yes | yes | yes |
+| Read restricted documents (for example DOC-07, routine maintenance) | no | yes | yes |
 | Upload documents | no | no | yes |
 | Manage users, roles, assignments | no | no | yes |
 | View audit log | no | no | yes |
@@ -51,6 +53,14 @@ The replayer has a separate service credential that can only publish events.
   checked in `alerts/service.py` before the alert is looked up, so a refusal reveals nothing.
   Both changes are audited as allowed, or failed when the alert was already acknowledged or
   resolved (409). Resolving needs an outcome and a non-blank note.
+
+## Implemented so far (M4)
+- Documents are imported from the command line only (`app.cli import-documents`), which needs
+  shell access; there is no upload yet. Each import is audited as `document.import`.
+- Every document has an audience: `all` or `engineer`. Search only looks at passages whose
+  document the caller may read; `documents.read_restricted` (engineer, admin) adds the
+  restricted ones (`knowledge/search.py`). Search is not machine-scoped: the documents describe
+  the compressor type, not one machine.
 
 ## Audit entry
 actor, actor type, action, resource type and id, outcome (allowed / denied / failed), timestamp (UTC),

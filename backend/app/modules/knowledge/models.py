@@ -3,15 +3,18 @@ from datetime import datetime
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Computed,
     DateTime,
     ForeignKey,
     Identity,
+    Index,
     Integer,
     String,
     Text,
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -46,6 +49,7 @@ class Passage(Base):
     __tablename__ = "passages"
     __table_args__ = (
         UniqueConstraint("document_id", "position", name="passages_document_position_key"),
+        Index("passages_search_idx", "search_vector", postgresql_using="gin"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -53,3 +57,11 @@ class Passage(Base):
     position: Mapped[int] = mapped_column(Integer)  # 1 for the first section
     section: Mapped[str] = mapped_column(String(200))
     text: Mapped[str] = mapped_column(Text)
+    # Kept by Postgres from section and text (English stemming) for keyword search.
+    search_vector: Mapped[str] = mapped_column(
+        TSVECTOR,
+        Computed(
+            "to_tsvector('english'::regconfig, (section::text || ' '::text) || text)",
+            persisted=True,
+        ),
+    )

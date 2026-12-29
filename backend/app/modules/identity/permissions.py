@@ -11,6 +11,8 @@ VIEW_AUDIT = "audit.view"
 VIEW_ALL_MACHINES = "machines.view_all"
 ACKNOWLEDGE_ALERTS = "alerts.acknowledge"
 RESOLVE_ALERTS = "alerts.resolve"
+# Every signed-in user reads documents for everyone; these roles also read restricted ones.
+READ_RESTRICTED_DOCUMENTS = "documents.read_restricted"
 
 # Deny by default: an action is allowed only for the roles listed here.
 # Matrix: docs/security/access-control.md
@@ -20,6 +22,7 @@ ALLOWED_ROLES: dict[str, frozenset[str]] = {
     VIEW_ALL_MACHINES: frozenset({"admin"}),
     ACKNOWLEDGE_ALERTS: frozenset({"operator", "engineer", "admin"}),
     RESOLVE_ALERTS: frozenset({"engineer", "admin"}),
+    READ_RESTRICTED_DOCUMENTS: frozenset({"engineer", "admin"}),
 }
 
 

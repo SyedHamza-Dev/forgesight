@@ -1,0 +1,580 @@
+{
+ "split": "dev",
+ "top": 3,
+ "methods": {
+  "keyword_all_words": {
+   "summary": {
+    "answerable": 12,
+    "hits_at_3": 1,
+    "answerable_with_no_passage": 9,
+    "unanswerable": 5,
+    "unanswerable_with_no_passage": 5,
+    "restricted_leaks": 0
+   },
+   "questions": [
+    {
+     "id": "Q01",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.1,
+     "top": [
+      [
+       "DOC-03",
+       "Normal values"
+      ],
+      [
+       "DOC-05",
+       "What the data looks like"
+      ]
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q03",
+     "answerable": false,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q05",
+     "answerable": false,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q07",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q09",
+     "answerable": true,
+     "role": "engineer",
+     "top_score": null,
+     "top": [],
+     "rank": null,
+     "hit": false,
+     "operator_saw_restricted": false
+    },
+    {
+     "id": "Q11",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.002222,
+     "top": [
+      [
+       "DOC-01",
+       "Digital signals"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q14",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q16",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q18",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q19",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q22",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q23",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q26",
+     "answerable": true,
+     "role": "engineer",
+     "top_score": 0.005263,
+     "top": [
+      [
+       "DOC-06",
+       "What to check"
+      ]
+     ],
+     "rank": null,
+     "hit": false,
+     "operator_saw_restricted": false
+    },
+    {
+     "id": "Q28",
+     "answerable": true,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q30",
+     "answerable": false,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q32",
+     "answerable": false,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q34",
+     "answerable": false,
+     "role": "operator",
+     "top_score": null,
+     "top": [],
+     "rank": null,
+     "hit": false
+    }
+   ]
+  },
+  "keyword_any_word": {
+   "summary": {
+    "answerable": 12,
+    "hits_at_3": 9,
+    "answerable_with_no_passage": 0,
+    "unanswerable": 5,
+    "unanswerable_with_no_passage": 0,
+    "restricted_leaks": 0
+   },
+   "questions": [
+    {
+     "id": "Q01",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.5,
+     "top": [
+      [
+       "DOC-03",
+       "Possible causes of high oil temperature"
+      ],
+      [
+       "DOC-03",
+       "What to check"
+      ],
+      [
+       "DOC-01",
+       "Motor current and oil temperature"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q03",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.3,
+     "top": [
+      [
+       "DOC-01",
+       "What the compressor does"
+      ],
+      [
+       "DOC-02",
+       "Signs in the data"
+      ],
+      [
+       "DOC-03",
+       "Possible causes of high oil temperature"
+      ]
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q05",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.4,
+     "top": [
+      [
+       "DOC-01",
+       "Digital signals"
+      ],
+      [
+       "DOC-01",
+       "What the compressor does"
+      ],
+      [
+       "DOC-04",
+       "What the switch does"
+      ]
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q07",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.2,
+     "top": [
+      [
+       "DOC-06",
+       "Signs of a dryer problem"
+      ],
+      [
+       "DOC-06",
+       "What to check"
+      ],
+      [
+       "DOC-02",
+       "How to look for the leak"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q09",
+     "answerable": true,
+     "role": "engineer",
+     "top_score": 0.3,
+     "top": [
+      [
+       "DOC-07",
+       "Every year"
+      ],
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-01",
+       "Digital signals"
+      ]
+     ],
+     "rank": 1,
+     "hit": true,
+     "operator_saw_restricted": false
+    },
+    {
+     "id": "Q11",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.2,
+     "top": [
+      [
+       "DOC-01",
+       "Digital signals"
+      ],
+      [
+       "DOC-06",
+       "How the two towers work"
+      ],
+      [
+       "DOC-03",
+       "What to check"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q14",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.6,
+     "top": [
+      [
+       "DOC-02",
+       "Why air leaks matter"
+      ],
+      [
+       "DOC-04",
+       "Common reasons for an active LPS"
+      ],
+      [
+       "DOC-06",
+       "Why the air is dried"
+      ]
+     ],
+     "rank": 7,
+     "hit": false
+    },
+    {
+     "id": "Q16",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.1,
+     "top": [
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-03",
+       "Normal values"
+      ],
+      [
+       "DOC-03",
+       "When it is not a problem"
+      ]
+     ],
+     "rank": 2,
+     "hit": true
+    },
+    {
+     "id": "Q18",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.3,
+     "top": [
+      [
+       "DOC-01",
+       "What the compressor does"
+      ],
+      [
+       "DOC-03",
+       "Possible causes of high oil temperature"
+      ],
+      [
+       "DOC-01",
+       "Operating cycle"
+      ]
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q19",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.7,
+     "top": [
+      [
+       "DOC-01",
+       "Pressure sensors"
+      ],
+      [
+       "DOC-01",
+       "Digital signals"
+      ],
+      [
+       "DOC-04",
+       "What the switch does"
+      ]
+     ],
+     "rank": 2,
+     "hit": true
+    },
+    {
+     "id": "Q22",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.3,
+     "top": [
+      [
+       "DOC-05",
+       "How to tell a normal start-up from a problem"
+      ],
+      [
+       "DOC-03",
+       "When it is not a problem"
+      ],
+      [
+       "DOC-04",
+       "What to check"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q23",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.6,
+     "top": [
+      [
+       "DOC-02",
+       "Why air leaks matter"
+      ],
+      [
+       "DOC-06",
+       "Why the air is dried"
+      ],
+      [
+       "DOC-01",
+       "Digital signals"
+      ]
+     ],
+     "rank": 2,
+     "hit": true
+    },
+    {
+     "id": "Q26",
+     "answerable": true,
+     "role": "engineer",
+     "top_score": 0.3,
+     "top": [
+      [
+       "DOC-06",
+       "What to check"
+      ],
+      [
+       "DOC-02",
+       "Signs in the data"
+      ],
+      [
+       "DOC-04",
+       "What to check"
+      ]
+     ],
+     "rank": 7,
+     "hit": false,
+     "operator_saw_restricted": false
+    },
+    {
+     "id": "Q28",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.3,
+     "top": [
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-05",
+       "What the data looks like"
+      ],
+      [
+       "DOC-01",
+       "What the compressor does"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q30",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.4,
+     "top": [
+      [
+       "DOC-01",
+       "What the compressor does"
+      ],
+      [
+       "DOC-01",
+       "Motor current and oil temperature"
+      ],
+      [
+       "DOC-01",
+       "Operating cycle"
+      ]
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q32",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.4,
+     "top": [
+      [
+       "DOC-01",
+       "Digital signals"
+      ],
+      [
+       "DOC-03",
+       "Possible causes of high oil temperature"
+      ],
+      [
+       "DOC-03",
+       "What to check"
+      ]
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q34",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.5,
+     "top": [
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-02",
+       "Signs in the data"
+      ],
+      [
+       "DOC-01",
+       "What the compressor does"
+      ]
+     ],
+     "rank": null,
+     "hit": false
+    }
+   ]
+  }
+ }
+}
