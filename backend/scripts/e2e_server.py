@@ -34,6 +34,7 @@ PASSWORD = "e2e-password-123"
 USERS = [
     ("admin@example.com", "Ayesha Admin", "admin"),
     ("operator@example.com", "Omar Operator", "operator"),
+    ("engineer@example.com", "Esha Engineer", "engineer"),
 ]
 
 
@@ -58,6 +59,7 @@ def serve(owner_url: str, app_url: str) -> None:
     command.upgrade(Config("alembic.ini"), "head")
 
     from app.modules.identity import service
+    from app.modules.knowledge import importer
 
     engine = create_engine(_e2e(app_url))
     with Session(engine) as db:
@@ -65,6 +67,9 @@ def serve(owner_url: str, app_url: str) -> None:
             service.create_user(
                 db, email=email, display_name=name, password=PASSWORD, role=role, actor_type="cli"
             )
+        # Not embedded: search falls back to keywords, with or without Ollama on this machine,
+        # so web/e2e/knowledge.spec.ts sees the same results locally and in CI.
+        importer.import_documents(db, importer.parse_folder(importer.DEMO_DIR))
         db.commit()
     engine.dispose()
     uvicorn.run("app.main:app", host="127.0.0.1", port=PORT)

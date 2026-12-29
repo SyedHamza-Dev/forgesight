@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUpDown, Gauge, LogOut, Menu, ScrollText, Siren, Users } from "lucide-react";
+import { BookOpen, ChevronsUpDown, Gauge, LogOut, Menu, ScrollText, Siren, Users } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
@@ -33,6 +33,7 @@ const SECTIONS: Section[] = [
     items: [
       { href: "/machines", label: "Machines", icon: Gauge },
       { href: "/alerts", label: "Alerts", icon: Siren },
+      { href: "/knowledge", label: "Knowledge", icon: BookOpen },
     ],
   },
   {

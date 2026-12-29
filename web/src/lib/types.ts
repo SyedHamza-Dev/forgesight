@@ -108,6 +108,38 @@ export type AlertDetail = AlertSummary & {
   } | null;
 };
 
+export type Audience = "all" | "engineer";
+
+/** As returned by GET /knowledge/documents: only documents the user's role may read. */
+export type DocumentSummary = {
+  id: string;
+  title: string;
+  version: number;
+  audience: Audience;
+  label: string;
+  imported_at: string;
+  passages: number;
+  /** Passages with a vector, so search by meaning can find them. */
+  embedded: number;
+};
+
+/** As returned by GET /knowledge/documents/{id}. */
+export type DocumentDetail = Omit<DocumentSummary, "passages" | "embedded"> & {
+  passages: { position: number; section: string; text: string }[];
+};
+
+/** As returned by POST /knowledge/search. */
+export type SearchAnswer = {
+  method: "embedding" | "keyword";
+  model: string | null;
+  /** Passages below this similarity are left out (search by meaning only). */
+  threshold: number | null;
+  insufficient_evidence: boolean;
+  /** Set when search fell back to keywords. */
+  notice: string | null;
+  passages: { document_id: string; title: string; label: string; section: string; text: string; score: number }[];
+};
+
 export const ROLES =["operator", "engineer", "admin"] as const satisfies readonly Role[];
 
 export const SESSION_COOKIE = "forgesight_session";

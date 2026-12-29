@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 export const PASSWORD = "e2e-password-123";
 export const ADMIN = { email: "admin@example.com", name: "Ayesha Admin" };
 export const OPERATOR = { email: "operator@example.com", name: "Omar Operator" };
+export const ENGINEER = { email: "engineer@example.com", name: "Esha Engineer" };
 
 export async function fillLogin(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel("Email").fill(email);
