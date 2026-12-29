@@ -7,6 +7,7 @@ from app.modules.audit.models import AuditEntry
 from app.modules.knowledge import importer
 from app.modules.knowledge.importer import DocumentError, parse, parse_folder
 from app.modules.knowledge.models import Document, Passage
+from tests.knowledge_fakes import DownEmbedder, FakeEmbedder
 
 LABEL = "Demonstration document written for ForgeSight. Not from any manufacturer."
 
@@ -145,16 +146,35 @@ def test_a_changed_file_replaces_its_passages(engines):
 
 @pytest.mark.integration
 @pytest.mark.usefixtures("clean_tables")
-def test_command_imports_the_demo_folder(engines, monkeypatch, capsys):
+def test_command_imports_and_embeds_the_demo_folder(engines, monkeypatch, capsys):
     _, app = engines
     monkeypatch.setattr(cli, "get_engine", lambda: app)
+    monkeypatch.setattr(cli, "OllamaEmbedder", FakeEmbedder)
 
     assert cli.main(["import-documents"]) == 0
 
-    assert "DOC-07: imported, 5 passages" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "DOC-07: imported, 5 passages" in out
+    assert "Embedded 30 passages with fake-embed." in out
     with Session(app) as db:
         assert db.scalar(select(func.count()).select_from(Document)) == 7
         assert db.scalar(select(func.count()).select_from(Passage)) == 30
+        assert set(db.scalars(select(Passage.embedding_model))) == {"fake-embed"}
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("clean_tables")
+def test_command_still_imports_when_ollama_is_down(engines, monkeypatch, capsys):
+    _, app = engines
+    monkeypatch.setattr(cli, "get_engine", lambda: app)
+    monkeypatch.setattr(cli, "OllamaEmbedder", DownEmbedder)
+
+    assert cli.main(["import-documents"]) == 0
+
+    assert "keywords only" in capsys.readouterr().err
+    with Session(app) as db:
+        assert db.scalar(select(func.count()).select_from(Passage)) == 30
+        assert set(db.scalars(select(Passage.embedding_model))) == {None}
 
 
 @pytest.mark.integration

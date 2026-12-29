@@ -6,7 +6,7 @@ passages). Settings are chosen on the dev split (17 questions: 12 answerable, 5 
 split is scored once at step 4.5.
 
 Reproduce from `backend/`, after `python -m app.cli import-documents`:
-`uv run python scripts/evaluate_retrieval.py`. Raw results: `retrieval-dev-keyword.json`.
+`uv run python scripts/evaluate_retrieval.py`. Raw results of every dev method: `retrieval-dev.json`.
 
 ## 4.3 Keyword search (dev split, 2026-12-29)
 Postgres full-text search: English stemming and stop words (`plainto_tsquery`), ranked by
@@ -32,3 +32,26 @@ Misses and late hits (rank of the first expected section):
 - Q26 "how often should the reservoirs be drained" (rank 7): *drain* and *reservoir* also appear
   in other passages that rank higher.
 - Q16, Q19, Q23 found the expected section at rank 2.
+
+## 4.4 Embedding search (dev split, 2026-12-29)
+Each passage (heading and text) is embedded by a local Ollama model; a question is embedded the
+same way and passages are ranked by cosine similarity (ADR-0012). Restricted questions behave as
+in keyword search (0 leaks).
+
+| Method | Expected section first | In the first 3 (of 12) | Answerable top scores | Unanswerable top scores |
+|---|---|---|---|---|
+| Keyword, `any_word` | 6 | 9 | 0.1 to 0.7 | 0.3 to 0.5 |
+| `all-minilm` (45 MB, spike) | 7 | 10 | 0.32 to 0.70 | 0.33 to 0.54 |
+| **`nomic-embed-text`** (274 MB) | **12** | **12** | **0.641 to 0.847** | **0.616 to 0.661** |
+
+**Chosen: `nomic-embed-text`.** It found every answerable dev question's section first,
+including those worded unlike the documents (Q07 "water inside the tank", Q14 "where compressed
+air is escaping", Q18 "hot compressor nothing to worry about").
+
+**Insufficient evidence is now nearly separable.** All five unanswerable questions scored at
+most 0.661; eleven of twelve answerable ones scored at least 0.678. Only Q11 ("What does the MPG
+signal do?", 0.641) falls below four of the unanswerable questions (0.644 to 0.661). The threshold is chosen at step 4.5
+on the dev split, then the test split is scored once.
+
+The `all-minilm` row comes from a spike script on the same dev questions, not from
+`evaluate_retrieval.py`.

@@ -17,6 +17,7 @@ from app.db import get_engine
 from app.modules.identity import service as identity
 from app.modules.identity import service_credentials
 from app.modules.knowledge import importer
+from app.modules.knowledge.embeddings import EmbeddingUnavailable, OllamaEmbedder
 
 
 def create_admin() -> int:
@@ -77,8 +78,17 @@ def import_documents(folder: Path) -> int:
     with Session(get_engine()) as db:
         results = importer.import_documents(db, parsed)
         db.commit()
-    for result in results:
-        print(f"{result.document_id}: {result.status}, {result.passages} passages")
+        for result in results:
+            print(f"{result.document_id}: {result.status}, {result.passages} passages")
+        embedder = OllamaEmbedder()
+        try:
+            embedded = importer.embed_passages(db, embedder)
+        except EmbeddingUnavailable as error:
+            db.rollback()
+            print(f"No embeddings, search uses keywords only: {error}", file=sys.stderr)
+            return 0
+        db.commit()
+    print(f"Embedded {embedded} passages with {embedder.model}.")
     return 0
 
 

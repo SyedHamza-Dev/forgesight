@@ -1,4 +1,6 @@
-"""Find passages for a question. Only passages the caller's role may read are considered."""
+"""Find passages for a question. Only passages the caller's role may read are considered.
+
+Two methods: keyword search (Postgres full text) and embedding search (local Ollama model)."""
 
 from dataclasses import dataclass
 
@@ -7,6 +9,7 @@ from sqlalchemy.dialects.postgresql import TSQUERY
 from sqlalchemy.orm import Session
 
 from app.modules.identity.permissions import ALLOWED_ROLES, READ_RESTRICTED_DOCUMENTS
+from app.modules.knowledge.embeddings import Embedder, cosine
 from app.modules.knowledge.models import Document, Passage
 
 # all_words: a passage must contain every word of the question (after stemming and dropping
@@ -58,3 +61,30 @@ def keyword_search(
         .limit(limit)
     ).all()
     return [Hit(*row) for row in rows]
+
+
+def embedding_search(
+    db: Session, question: str, *, role: str, embedder: Embedder, limit: int = 5
+) -> list[Hit]:
+    """Cosine similarity between the question's vector and every readable passage's vector
+    from the same model, computed in Python (ADR-0012). Raises EmbeddingUnavailable."""
+    rows = db.execute(
+        select(
+            Passage.id,
+            Passage.document_id,
+            Document.title,
+            Document.label,
+            Passage.section,
+            Passage.text,
+            Passage.embedding,
+        )
+        .join(Document, Document.id == Passage.document_id)
+        .where(Document.audience.in_(readable_audiences(role)))
+        .where(Passage.embedding_model == embedder.model)
+    ).all()
+    if not rows:
+        return []
+    vector = embedder.query(question)
+    hits = [Hit(*row[:6], score=cosine(vector, row.embedding)) for row in rows]
+    hits.sort(key=lambda h: (-h.score, h.passage_id))
+    return hits[:limit]

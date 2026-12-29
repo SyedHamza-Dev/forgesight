@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     database_url: SecretStr
     # Owner account, used only by migrations.
     migration_database_url: SecretStr | None = None
+    # Local Ollama for embeddings (M4). Optional: without it, search falls back to keywords.
+    ollama_url: str = "http://127.0.0.1:11434"
+    embedding_model: str = "nomic-embed-text"
 
 
 @lru_cache

@@ -1,8 +1,9 @@
 """Score retrieval on the question set (backend/knowledge/questions.json, docs/plans/m4.md).
 
 From backend/, after `python -m app.cli import-documents`:
-    uv run python scripts/evaluate_retrieval.py                 # dev split, both keyword modes
+    uv run python scripts/evaluate_retrieval.py                 # dev split, every method
     uv run python scripts/evaluate_retrieval.py --output FILE   # also write the results as JSON
+Embedding search needs Ollama with the configured model and passages embedded by the import.
 The test split is scored once, at step 4.5, with --split test --final.
 
 Reads the database named in .env with the application role; it changes nothing.
@@ -16,13 +17,18 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 
-from sqlalchemy import select  # noqa: E402
+from sqlalchemy import func, select  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app.db import get_engine  # noqa: E402
 from app.modules.knowledge import importer  # noqa: E402
-from app.modules.knowledge.models import Document  # noqa: E402
-from app.modules.knowledge.search import KEYWORD_MODES, keyword_search  # noqa: E402
+from app.modules.knowledge.embeddings import EmbeddingUnavailable, OllamaEmbedder  # noqa: E402
+from app.modules.knowledge.models import Document, Passage  # noqa: E402
+from app.modules.knowledge.search import (  # noqa: E402
+    KEYWORD_MODES,
+    embedding_search,
+    keyword_search,
+)
 
 QUESTIONS = BACKEND / "knowledge" / "questions.json"
 TOP = 3  # a hit is an expected section among the first TOP passages
@@ -37,10 +43,11 @@ def check_documents(db: Session) -> None:
         raise SystemExit("Stored documents differ from knowledge/demo/: run import-documents.")
 
 
-def score_question(db: Session, question: dict, mode: str) -> dict:
+def score_question(db: Session, question: dict, search) -> dict:
+    """search(db, question, role=..., limit=...) returns hits, best first."""
     expected = {tuple(e) for e in question["expected"]}
     role = "engineer" if question.get("audience") == "engineer" else "operator"
-    hits = keyword_search(db, question["question"], role=role, limit=DEPTH, mode=mode)
+    hits = search(db, question["question"], role=role, limit=DEPTH)
     found = [(h.document_id, h.section) for h in hits]
     rank = next((i for i, f in enumerate(found, start=1) if f in expected), None)
     result = {
@@ -53,7 +60,7 @@ def score_question(db: Session, question: dict, mode: str) -> dict:
         "hit": rank is not None and rank <= TOP,
     }
     if question.get("audience") == "engineer":
-        as_operator = keyword_search(db, question["question"], role="operator", limit=DEPTH)
+        as_operator = search(db, question["question"], role="operator", limit=DEPTH)
         result["operator_saw_restricted"] = any(h.document_id == "DOC-07" for h in as_operator)
     return result
 
@@ -68,14 +75,50 @@ def summarise(results: list[dict]) -> dict:
         "unanswerable": len(unanswerable),
         "unanswerable_with_no_passage": sum(r["top_score"] is None for r in unanswerable),
         "restricted_leaks": sum(r.get("operator_saw_restricted", False) for r in results),
+        # For choosing an insufficient-evidence threshold: do the two groups overlap?
+        "lowest_answerable_top_score": min(
+            (r["top_score"] for r in answerable if r["top_score"] is not None), default=None
+        ),
+        "highest_unanswerable_top_score": max(
+            (r["top_score"] for r in unanswerable if r["top_score"] is not None), default=None
+        ),
     }
+
+
+def methods(db: Session) -> dict:
+    """Every method to compare. Embedding search is left out, with a note, when unavailable."""
+    found = {
+        f"keyword_{mode}": lambda db, q, role, limit, mode=mode: keyword_search(
+            db, q, role=role, limit=limit, mode=mode
+        )
+        for mode in KEYWORD_MODES
+    }
+    embedder = OllamaEmbedder()
+    embedded = db.scalar(
+        select(func.count()).select_from(Passage).where(Passage.embedding_model == embedder.model)
+    )
+    total = db.scalar(select(func.count()).select_from(Passage))
+    if embedded != total:
+        print(
+            f"Skipping embedding search: {embedded} of {total} passages embedded with "
+            f"{embedder.model}; run import-documents with Ollama running."
+        )
+        return found
+    try:
+        embedder.query("check")
+    except EmbeddingUnavailable as error:
+        print(f"Skipping embedding search: {error}")
+        return found
+    found[f"embedding_{embedder.model}"] = lambda db, q, role, limit: embedding_search(
+        db, q, role=role, limit=limit, embedder=embedder
+    )
+    return found
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--split", choices=("dev", "test"), default="dev")
     parser.add_argument("--final", action="store_true", help="required for the test split")
-    parser.add_argument("--mode", choices=(*KEYWORD_MODES, "both"), default="both")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.split == "test" and not args.final:
@@ -84,13 +127,12 @@ def main() -> None:
     questions = [
         q for q in json.loads(QUESTIONS.read_text("utf-8"))["questions"] if q["split"] == args.split
     ]
-    modes = KEYWORD_MODES if args.mode == "both" else (args.mode,)
     report = {"split": args.split, "top": TOP, "methods": {}}
     with Session(get_engine()) as db:
         check_documents(db)
-        for mode in modes:
-            results = [score_question(db, q, mode) for q in questions]
-            report["methods"][f"keyword_{mode}"] = {
+        for name, search in methods(db).items():
+            results = [score_question(db, q, search) for q in questions]
+            report["methods"][name] = {
                 "summary": summarise(results),
                 "questions": results,
             }

@@ -38,6 +38,11 @@ uv run python -m app.cli import-documents   # the demonstration documents in kno
 uv run python -m uvicorn app.main:app --port 8000 --reload   # http://127.0.0.1:8000/docs
 ```
 
+Optional, for document search by meaning: install [Ollama](https://ollama.com) (free, runs
+locally), run `ollama pull nomic-embed-text` (274 MB), then `import-documents` again to embed
+the passages. Without it, document search uses keywords only
+([ADR-0012](docs/decisions/ADR-0012-embeddings-ollama-plain-vectors.md)).
+
 Web app (a second terminal):
 
 ```bash

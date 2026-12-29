@@ -12,10 +12,11 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from sqlalchemy import delete, func
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.modules.audit import service as audit
+from app.modules.knowledge.embeddings import Embedder
 from app.modules.knowledge.models import AUDIENCES, Document, Passage
 
 DEMO_DIR = Path(__file__).resolve().parents[3] / "knowledge" / "demo"
@@ -186,3 +187,24 @@ def import_documents(
         )
         results.append(ImportResult(parsed.id, status, len(parsed.sections)))
     return results
+
+
+def embed_passages(db: Session, embedder: Embedder) -> int:
+    """Add vectors from the embedder's model to passages without one from that model.
+    Returns how many were embedded. Raises EmbeddingUnavailable; the caller commits."""
+    passages = db.scalars(
+        select(Passage)
+        .where(Passage.embedding_model.is_distinct_from(embedder.model))
+        .order_by(Passage.id)
+    ).all()
+    if not passages:
+        return 0
+    vectors = embedder.documents([embedding_text(p.section, p.text) for p in passages])
+    for passage, vector in zip(passages, vectors, strict=True):
+        passage.embedding, passage.embedding_model = vector, embedder.model
+    return len(passages)
+
+
+def embedding_text(section: str, text: str) -> str:
+    """What is embedded for a passage: its heading and its text, as keyword search indexes."""
+    return f"{section}\n{text}"

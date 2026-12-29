@@ -9,7 +9,9 @@
     "answerable_with_no_passage": 9,
     "unanswerable": 5,
     "unanswerable_with_no_passage": 5,
-    "restricted_leaks": 0
+    "restricted_leaks": 0,
+    "lowest_answerable_top_score": 0.002222,
+    "highest_unanswerable_top_score": null
    },
    "questions": [
     {
@@ -195,7 +197,9 @@
     "answerable_with_no_passage": 0,
     "unanswerable": 5,
     "unanswerable_with_no_passage": 0,
-    "restricted_leaks": 0
+    "restricted_leaks": 0,
+    "lowest_answerable_top_score": 0.1,
+    "highest_unanswerable_top_score": 0.5
    },
    "questions": [
     {
@@ -569,6 +573,396 @@
       [
        "DOC-01",
        "What the compressor does"
+      ]
+     ],
+     "rank": null,
+     "hit": false
+    }
+   ]
+  },
+  "embedding_nomic-embed-text": {
+   "summary": {
+    "answerable": 12,
+    "hits_at_3": 12,
+    "answerable_with_no_passage": 0,
+    "unanswerable": 5,
+    "unanswerable_with_no_passage": 0,
+    "restricted_leaks": 0,
+    "lowest_answerable_top_score": 0.640947,
+    "highest_unanswerable_top_score": 0.660707
+   },
+   "questions": [
+    {
+     "id": "Q01",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.785215,
+     "top": [
+      [
+       "DOC-03",
+       "Possible causes of high oil temperature"
+      ],
+      [
+       "DOC-03",
+       "Normal values"
+      ],
+      [
+       "DOC-05",
+       "What happens"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q03",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.644188,
+     "top": [
+      [
+       "DOC-05",
+       "What the data looks like"
+      ],
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-04",
+       "What to check"
+      ]
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q05",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.660707,
+     "top": [
+      [
+       "DOC-03",
+       "What to check"
+      ],
+      [
+       "DOC-05",
+       "What the data looks like"
+      ],
+      [
+       "DOC-04",
+       "What the switch does"
+      ]
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q07",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.67808,
+     "top": [
+      [
+       "DOC-06",
+       "Signs of a dryer problem"
+      ],
+      [
+       "DOC-06",
+       "Why the air is dried"
+      ],
+      [
+       "DOC-06",
+       "How the two towers work"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q09",
+     "answerable": true,
+     "role": "engineer",
+     "top_score": 0.69222,
+     "top": [
+      [
+       "DOC-07",
+       "Every year"
+      ],
+      [
+       "DOC-07",
+       "Every three months"
+      ],
+      [
+       "DOC-07",
+       "After maintenance"
+      ]
+     ],
+     "rank": 1,
+     "hit": true,
+     "operator_saw_restricted": false
+    },
+    {
+     "id": "Q11",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.640947,
+     "top": [
+      [
+       "DOC-01",
+       "Digital signals"
+      ],
+      [
+       "DOC-01",
+       "What the compressor does"
+      ],
+      [
+       "DOC-06",
+       "How the two towers work"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q14",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.711592,
+     "top": [
+      [
+       "DOC-02",
+       "How to look for the leak"
+      ],
+      [
+       "DOC-02",
+       "Why air leaks matter"
+      ],
+      [
+       "DOC-01",
+       "What the compressor does"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q16",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.70114,
+     "top": [
+      [
+       "DOC-03",
+       "Normal values"
+      ],
+      [
+       "DOC-05",
+       "What the data looks like"
+      ],
+      [
+       "DOC-05",
+       "What happens"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q18",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.74721,
+     "top": [
+      [
+       "DOC-03",
+       "When it is not a problem"
+      ],
+      [
+       "DOC-03",
+       "What to check"
+      ],
+      [
+       "DOC-03",
+       "Normal values"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q19",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.77245,
+     "top": [
+      [
+       "DOC-04",
+       "What the switch does"
+      ],
+      [
+       "DOC-05",
+       "What the data looks like"
+      ],
+      [
+       "DOC-01",
+       "Pressure sensors"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q22",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.681567,
+     "top": [
+      [
+       "DOC-05",
+       "How to tell a normal start-up from a problem"
+      ],
+      [
+       "DOC-03",
+       "When it is not a problem"
+      ],
+      [
+       "DOC-05",
+       "Why detectors may raise an alert"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q23",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.847148,
+     "top": [
+      [
+       "DOC-06",
+       "Why the air is dried"
+      ],
+      [
+       "DOC-02",
+       "Why air leaks matter"
+      ],
+      [
+       "DOC-01",
+       "What the compressor does"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q26",
+     "answerable": true,
+     "role": "engineer",
+     "top_score": 0.73576,
+     "top": [
+      [
+       "DOC-07",
+       "Weekly"
+      ],
+      [
+       "DOC-07",
+       "Every three months"
+      ],
+      [
+       "DOC-06",
+       "What to check"
+      ]
+     ],
+     "rank": 1,
+     "hit": true,
+     "operator_saw_restricted": false
+    },
+    {
+     "id": "Q28",
+     "answerable": true,
+     "role": "operator",
+     "top_score": 0.748343,
+     "top": [
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-03",
+       "When it is not a problem"
+      ],
+      [
+       "DOC-05",
+       "What the data looks like"
+      ]
+     ],
+     "rank": 1,
+     "hit": true
+    },
+    {
+     "id": "Q30",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.655834,
+     "top": [
+      [
+       "DOC-01",
+       "What the compressor does"
+      ],
+      [
+       "DOC-02",
+       "How to look for the leak"
+      ],
+      [
+       "DOC-05",
+       "What happens"
+      ]
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q32",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.650192,
+     "top": [
+      [
+       "DOC-03",
+       "Normal values"
+      ],
+      [
+       "DOC-01",
+       "Motor current and oil temperature"
+      ],
+      [
+       "DOC-03",
+       "What to check"
+      ]
+     ],
+     "rank": null,
+     "hit": false
+    },
+    {
+     "id": "Q34",
+     "answerable": false,
+     "role": "operator",
+     "top_score": 0.616191,
+     "top": [
+      [
+       "DOC-01",
+       "What the compressor does"
+      ],
+      [
+       "DOC-01",
+       "Operating cycle"
+      ],
+      [
+       "DOC-02",
+       "Signs in the data"
       ]
      ],
      "rank": null,

@@ -1,10 +1,12 @@
 from datetime import datetime
 
 from sqlalchemy import (
+    ARRAY,
     BigInteger,
     CheckConstraint,
     Computed,
     DateTime,
+    Double,
     ForeignKey,
     Identity,
     Index,
@@ -50,6 +52,9 @@ class Passage(Base):
     __table_args__ = (
         UniqueConstraint("document_id", "position", name="passages_document_position_key"),
         Index("passages_search_idx", "search_vector", postgresql_using="gin"),
+        CheckConstraint(
+            "(embedding IS NULL) = (embedding_model IS NULL)", name="passages_embedding_check"
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -65,3 +70,6 @@ class Passage(Base):
             persisted=True,
         ),
     )
+    # Set by the import when Ollama is reachable; None until then (keyword search only).
+    embedding: Mapped[list[float] | None] = mapped_column(ARRAY(Double))
+    embedding_model: Mapped[str | None] = mapped_column(String(100))
