@@ -39,6 +39,14 @@ already planned as the optional local LLM runtime (M5), must stay optional
 - The vectors come from a third-party model file pulled by Ollama; the model name is recorded
   with each vector, the file itself is not checked by ForgeSight.
 
+**Result after the decision (2026-12-29).** The insufficient-evidence threshold, 0.67, was
+chosen on the dev split (16 of 17 decisions correct) and committed before the test split was
+scored once: expected section in the first three for 11 of 13 answerable test questions, 12 of
+17 decisions correct, no restricted passage shown to an operator. Two unanswerable test
+questions scored above the threshold, so a returned passage is a place to read, not proof of an
+answer (`docs/ml/retrieval-report.md`). The decision stands: keyword search found 6 of 13 on the
+same questions and cannot refuse at all.
+
 **Revisit when.**
 - Passages reach roughly ten thousand, or a search spends more than about 100 ms comparing
   vectors: move to pgvector with an approximate index, in a new ADR.

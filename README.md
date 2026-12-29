@@ -12,7 +12,14 @@ beforehand. Both caught all four reported failures, but only once they were unde
 early; Isolation Forest did not beat the rule baseline
 ([evaluation report](docs/ml/evaluation-report.md)). The worker scores replayed data with the same
 detectors, and the web app lists alerts for review. An alert is a reason to look, not a
-confirmed fault. Next: M4, documents with cited answers.
+confirmed fault. M4 done: the Knowledge page searches seven demonstration documents (written for
+this project, not from any manufacturer) and cites the document and section of each passage, or
+says the documents have no answer. Search by meaning uses a local embedding model through
+Ollama, with keyword search when Ollama is not running. Tested once on questions kept aside: the
+right section was among the first three for 11 of 13 answerable questions, and 12 of 17
+answer-or-refuse decisions were right; two questions without an answer still got passages, so a
+passage is a place to read, not proof ([retrieval report](docs/ml/retrieval-report.md)). Nothing
+in M4 writes answers: a language model to explain the evidence comes in M5. Next: M5.
 
 ## Data
 [MetroPT-3](https://archive.ics.uci.edu/dataset/791/metropt+3+dataset) by Davari, Veloso, Ribeiro
@@ -24,8 +31,8 @@ data. Details: [exploration report](docs/data/exploration-report.md).
 
 ## Run locally
 Needs Git, Docker Desktop, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself) and
-Node.js 22 or later. About 2 GB of RAM while everything runs, most of it Docker and Postgres
-([measurement](docs/operations/resource-usage.md)).
+Node.js 22 or later. About 2 GB of RAM while everything runs, most of it Docker and Postgres;
+Ollama adds about 340 MB while its model is loaded ([measurement](docs/operations/resource-usage.md)).
 
 ```bash
 cp .env.example .env        # PowerShell: Copy-Item .env.example .env; then replace both placeholder passwords
@@ -126,9 +133,10 @@ GitHub Actions runs all of these checks on every push and pull request
 - [System overview](docs/architecture/system-overview.md)
 - [Event contract](docs/architecture/event-contract.md)
 - [Dataset exploration plan](docs/data/dataset-exploration-plan.md) and [report](docs/data/exploration-report.md)
-- [M2 plan](docs/plans/m2.md) and [M3 plan](docs/plans/m3.md)
+- [M2 plan](docs/plans/m2.md), [M3 plan](docs/plans/m3.md) and [M4 plan](docs/plans/m4.md)
 - [Evaluation protocol](docs/ml/evaluation-protocol.md), [validation report](docs/ml/validation-report.md)
   and [evaluation report](docs/ml/evaluation-report.md)
+- [Retrieval report](docs/ml/retrieval-report.md) (document search, M4)
 - [Frontend screen map](docs/frontend/screen-map.md)
 - [Access control and audit](docs/security/access-control.md)
 - [Threat model](docs/security/threat-model.md)

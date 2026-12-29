@@ -72,6 +72,32 @@ caching a much larger database (two to three and a half million readings instead
 By design the worker scores at most one day of windows per run and pass, which bounds its memory
 whatever the length of a replay; the two readings a minute apart were equal.
 
+## M4 (2026-12-29)
+
+Same machine and development mode, now with Ollama (native Windows install) holding
+`nomic-embed-text` after a search, the worker idle, the knowledge page in use, and the database
+from M3. One reading at 13:57; 2.1 GB of 15.7 GB free, other applications open, so idle parts
+were trimmed.
+
+| Part | Working set | Private |
+|---|---|---|
+| Postgres container (`docker stats`, limit 512 MB) | 207 MB | |
+| WSL virtual machine (`vmmemWSL`, includes Postgres) | 513 MB | 1,569 MB |
+| Docker Desktop processes | about 260 MB | |
+| Backend: `uvicorn --reload` (reloader and server) | 110 MB | 92 MB |
+| `uv run` launchers (server and worker) | 38 MB | 84 MB |
+| Worker (`python -m app.worker`), idle | 24 MB | 63 MB |
+| Web: `next dev` (4 Node processes) | 486 MB | 868 MB |
+| Ollama: tray app and server | 50 MB | 126 MB |
+| Ollama: model runner (`llama-server`, `nomic-embed-text` loaded) | 286 MB | 407 MB |
+| **Total for the project** | **about 1.8 GB** | **about 2.1 GB counting `next dev` private** |
+
+Compared with M3: the backend did not grow with the knowledge module (92 MB private, 102 MB in
+M3). The new part is Ollama, about 340 MB working set with the model loaded (Ollama
+reports 390 MB for the model). Ollama unloads the model after 5 idle minutes, so between
+searches it costs about 50 MB. Postgres and the WSL machine are smaller than in M3 because no
+replay was running.
+
 ## How to measure
 
 ```powershell
