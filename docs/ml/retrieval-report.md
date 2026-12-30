@@ -92,5 +92,5 @@ Dev gave 12 of 12 and 16 of 17, so the test split is clearly worse. The five wro
 
 What this means: on new questions a single similarity threshold refuses some questions it should
 answer and answers some it should refuse, so a returned passage is a pointer to read, not proof
-that the question is answered. The screens (4.6) say this next to every result. M5 will check
-whether the cited passage really answers before any explanation is written.
+that the question is answered. The screens (4.6) say this next to every result. M5 checks
+that a cited passage exists, not that it answers the question (`investigation-report.md`).

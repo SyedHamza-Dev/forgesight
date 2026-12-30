@@ -35,6 +35,12 @@ The page numbers both of the first two rows "#1".
   the running worker reproduces the frozen test alerts. Alerts raised between 2020-04-01 and
   2020-09-01 matched `docs/ml/evaluation-results.json` exactly: 32 of 32 for the rule baseline
   and 24 of 24 for Isolation Forest (start, raise time, end, peak). Nothing was tuned.
+- 2026-12-30 (M5 step 5.7): the ten investigation test cases (`backend/investigations/cases.json`,
+  eight April to July alerts) scored once at commit `e123f6c`, with prompt v3 and `llama3.2:3b`
+  already committed, by `scripts/evaluate_investigations.py --split test --final`. It collects
+  readings, scores and earlier alerts around those alerts. A check just before only confirmed that
+  each case's alert exists. No detector, threshold, prompt, model
+  or check may change because of the results.
 
 ## Questions to answer
 Questions 1 to 4 are answered in `exploration-report.md`. Questions 5 and 6 wait for M3.

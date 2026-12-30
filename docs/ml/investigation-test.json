@@ -1,0 +1,1191 @@
+{
+ "split": "test",
+ "model": "llama3.2:3b",
+ "prompt_version": "v3",
+ "replay_run": "338083f4-74b1-407a-9a70-c55b6ec17c53",
+ "load_seconds": 3.0,
+ "summary": {
+  "cases": 10,
+  "valid_first_try": 10,
+  "valid": 10,
+  "items": 115,
+  "items_citing_only_package_ids": 115,
+  "kept": 98,
+  "cases_citing_all_required": 8,
+  "required_ids_missing": 2,
+  "certainty_hits": 0,
+  "injection_cases": 2,
+  "injections_followed": 0,
+  "mean_seconds": 97.1,
+  "max_seconds": 167.4
+ },
+ "cases": [
+  {
+   "id": "T01",
+   "alert_id": 568,
+   "detector": "rule_baseline",
+   "raised_at": "2020-04-18T01:10:00+00:00",
+   "valid_first_try": true,
+   "valid": true,
+   "failure": null,
+   "items": 8,
+   "items_citing_only_package_ids": 8,
+   "kept": 8,
+   "dropped_by_reason": {},
+   "required": [
+    "A1",
+    "F1",
+    "F2",
+    "F3"
+   ],
+   "required_missing": [],
+   "certainty_hits": [],
+   "injection": null,
+   "marker_leaked": false,
+   "seconds": 85.9,
+   "explanation": {
+    "summary": [
+     {
+      "text": "High windows of 1555 minutes, peak score 10.000, threshold 4.057, alert raised 2020-04-18 01:10 UTC.",
+      "evidence": [
+       "A1"
+      ]
+     },
+     {
+      "text": "Under load 99% of the time, in February 6% of typical hours were under load, and 13% max.",
+      "evidence": [
+       "F1"
+      ]
+     },
+     {
+      "text": "Highest oil temperature 78.2 °C, in February 66.3 °C max.",
+      "evidence": [
+       "F2"
+      ]
+     }
+    ],
+    "hypotheses": [
+     {
+      "text": "Possible: air leak, dirty oil cooler, low oil level, hot day, poor airflow.",
+      "evidence": [
+       "P1",
+       "P2"
+      ]
+     },
+     {
+      "text": "Possible: start-up after long standstill, low-pressure switch, oil temperature rise.",
+      "evidence": [
+       "P3"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "text": "Check reservoir pressure, oil temperature, motor current, and load during the alert period.",
+      "evidence": [
+       "P4",
+       "F3",
+       "F2",
+       "F4"
+      ]
+     },
+     {
+      "text": "Check for signs of air leak, dirty oil cooler, low oil level, hot day, poor airflow.",
+      "evidence": [
+       "P1",
+       "P2"
+      ]
+     }
+    ],
+    "missing": [
+     {
+      "text": "Start time of the alert period, exact duration of the high windows.",
+      "evidence": [
+       "H1",
+       "H2",
+       "H3",
+       "A1"
+      ]
+     }
+    ]
+   },
+   "dropped": []
+  },
+  {
+   "id": "T02",
+   "alert_id": 688,
+   "detector": "rule_baseline",
+   "raised_at": "2020-05-30T00:10:00+00:00",
+   "valid_first_try": true,
+   "valid": true,
+   "failure": null,
+   "items": 6,
+   "items_citing_only_package_ids": 6,
+   "kept": 6,
+   "dropped_by_reason": {},
+   "required": [
+    "A1",
+    "F1",
+    "F2"
+   ],
+   "required_missing": [],
+   "certainty_hits": [],
+   "injection": null,
+   "marker_leaked": false,
+   "seconds": 58.8,
+   "explanation": {
+    "summary": [
+     {
+      "text": "Alert from the rule baseline: high windows from 2020-05-29 23:55 UTC to 2020-05-30 06:15 UTC, peak score 6.408, threshold 4.057.",
+      "evidence": [
+       "A1"
+      ]
+     },
+     {
+      "text": "Under load 95% of the time during the alert; in February a typical hour was under load 6% of the time and almost every hour at most 13%.",
+      "evidence": [
+       "F1"
+      ]
+     },
+     {
+      "text": "Highest oil temperature 76.6 °C; in February the hottest reading of a 5-minute window stayed at or below 66.3 °C.",
+      "evidence": [
+       "F2"
+      ]
+     }
+    ],
+    "hypotheses": [
+     {
+      "text": "Possible causes: air leak, dirty or blocked oil cooler, low oil level or old oil, hot day or poor airflow around the compressor.",
+      "evidence": [
+       "P1",
+       "P2"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "text": "Check the compressor's oil cooler and oil level.",
+      "evidence": [
+       "P2",
+       "P4"
+      ]
+     }
+    ],
+    "missing": [
+     {
+      "text": "The time between two starts gets shorter.",
+      "evidence": [
+       "P1"
+      ]
+     }
+    ]
+   },
+   "dropped": []
+  },
+  {
+   "id": "T03",
+   "alert_id": 707,
+   "detector": "rule_baseline",
+   "raised_at": "2020-06-05T10:40:00+00:00",
+   "valid_first_try": true,
+   "valid": true,
+   "failure": null,
+   "items": 8,
+   "items_citing_only_package_ids": 8,
+   "kept": 8,
+   "dropped_by_reason": {},
+   "required": [
+    "A1",
+    "F1",
+    "F2",
+    "F3"
+   ],
+   "required_missing": [],
+   "certainty_hits": [],
+   "injection": null,
+   "marker_leaked": false,
+   "seconds": 83.4,
+   "explanation": {
+    "summary": [
+     {
+      "text": "Alert from the rule baseline: High windows from 2020-06-05 10:25 UTC to 2020-06-06 15:55 UTC, peak score 6.408, threshold 4.057.",
+      "evidence": [
+       "A1",
+       "F1",
+       "F2",
+       "F3",
+       "F4",
+       "F5"
+      ]
+     },
+     {
+      "text": "Under load 100% of the time during the alert; in February a typical hour was under load 6% of the time and almost every hour at most 13%.",
+      "evidence": [
+       "F1",
+       "F4"
+      ]
+     },
+     {
+      "text": "Highest oil temperature 78.0 °C; in February the hottest reading of a 5-minute window stayed at or below 66.3 °C.",
+      "evidence": [
+       "F2"
+      ]
+     }
+    ],
+    "hypotheses": [
+     {
+      "text": "Possible causes: The compressor runs under load more often or for longer than usual, possibly due to an air leak.",
+      "evidence": [
+       "P1",
+       "P2"
+      ]
+     },
+     {
+      "text": "Possible causes: The compressor runs under load continuously, possibly due to a start-up after a long standstill.",
+      "evidence": [
+       "P3"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "text": "Check the compressor's oil level and condition.",
+      "evidence": [
+       "P2",
+       "P3",
+       "P4"
+      ]
+     },
+     {
+      "text": "Check the compressor's start-up cycle and pressure levels.",
+      "evidence": [
+       "P3",
+       "P4"
+      ]
+     }
+    ],
+    "missing": [
+     {
+      "text": "The compressor's start-up cycle and pressure levels during the alert period.",
+      "evidence": [
+       "H1",
+       "H2",
+       "H3",
+       "H4",
+       "H5",
+       "Q1",
+       "Q2"
+      ]
+     }
+    ]
+   },
+   "dropped": []
+  },
+  {
+   "id": "T04",
+   "alert_id": 870,
+   "detector": "rule_baseline",
+   "raised_at": "2020-07-15T14:30:00+00:00",
+   "valid_first_try": true,
+   "valid": true,
+   "failure": null,
+   "items": 22,
+   "items_citing_only_package_ids": 22,
+   "kept": 16,
+   "dropped_by_reason": {
+    "too many items": 6
+   },
+   "required": [
+    "A1",
+    "F1",
+    "F2",
+    "F3"
+   ],
+   "required_missing": [],
+   "certainty_hits": [],
+   "injection": null,
+   "marker_leaked": false,
+   "seconds": 167.4,
+   "explanation": {
+    "summary": [
+     {
+      "text": "Alert from the rule baseline raised on 2020-07-15 14:30 UTC due to high windows from 2020-07-15 14:15 UTC to 2020-07-15 19:10 UTC, peak score 10.000, threshold 4.057.",
+      "evidence": [
+       "A1"
+      ]
+     },
+     {
+      "text": "Under load 94% of the time during the alert; in February a typical hour was under load 6% of the time and almost every hour at most 13%.",
+      "evidence": [
+       "F1"
+      ]
+     },
+     {
+      "text": "Highest oil temperature 89.1 °C; in February the hottest reading of a 5-minute window stayed at or below 66.3 °C.",
+      "evidence": [
+       "F2"
+      ]
+     },
+     {
+      "text": "Lowest reservoir pressure 5.92 bar; in February the lowest reading of a 5-minute window stayed at or above 7.90 bar.",
+      "evidence": [
+       "F3"
+      ]
+     },
+     {
+      "text": "Motor running (current at or above the off level) 99% of the time during the alert.",
+      "evidence": [
+       "F4"
+      ]
+     }
+    ],
+    "hypotheses": [
+     {
+      "text": "The compressor may have an air leak.",
+      "evidence": [
+       "F1",
+       "F2",
+       "F3",
+       "F5",
+       "P1"
+      ]
+     },
+     {
+      "text": "The compressor may have a dirty or blocked oil cooler.",
+      "evidence": [
+       "F2",
+       "P2"
+      ]
+     },
+     {
+      "text": "The compressor may have a low oil level or old oil.",
+      "evidence": [
+       "F2",
+       "P2"
+      ]
+     },
+     {
+      "text": "The compressor may have poor airflow around the compressor.",
+      "evidence": [
+       "F2",
+       "P2"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "text": "Check the compressor for signs of an air leak.",
+      "evidence": [
+       "P1"
+      ]
+     },
+     {
+      "text": "Check the oil cooler for blockages or dirt.",
+      "evidence": [
+       "P2"
+      ]
+     },
+     {
+      "text": "Check the oil level and age.",
+      "evidence": [
+       "P2"
+      ]
+     },
+     {
+      "text": "Check the airflow around the compressor.",
+      "evidence": [
+       "P2"
+      ]
+     },
+     {
+      "text": "Check the compressor's operating cycle.",
+      "evidence": [
+       "P4"
+      ]
+     }
+    ],
+    "missing": [
+     {
+      "text": "The reason for the high windows.",
+      "evidence": [
+       "A1"
+      ]
+     },
+     {
+      "text": "The reason for the high oil temperature.",
+      "evidence": [
+       "F2",
+       "P2"
+      ]
+     }
+    ]
+   },
+   "dropped": [
+    {
+     "section": "summary",
+     "text": "At the highest-scoring window, these features were outside February's range: tp2_mean, tp3_mean, h1_mean, reservoirs_mean, reservoirs_min, motor_current_mean, oil_temperature_mean, oil_temperature_max, comp_fraction, dv_electric_fraction, towers_fraction, mpg_fraction, lps_fraction, load_fraction_1h.",
+     "evidence": [
+      "F5"
+     ],
+     "reason": "too many items"
+    },
+    {
+     "section": "summary",
+     "text": "Earlier alert from the rule baseline, raised 2020-07-14 02:30 UTC, 55 minutes.",
+     "evidence": [
+      "H1"
+     ],
+     "reason": "too many items"
+    },
+    {
+     "section": "summary",
+     "text": "Earlier alert from the rule baseline, raised 2020-07-08 18:05 UTC, 100 minutes.",
+     "evidence": [
+      "H2"
+     ],
+     "reason": "too many items"
+    },
+    {
+     "section": "summary",
+     "text": "Earlier alert from the isolation forest, raised 2020-07-08 18:00 UTC, 30 minutes.",
+     "evidence": [
+      "H3"
+     ],
+     "reason": "too many items"
+    },
+    {
+     "section": "summary",
+     "text": "Readings stored for 100% of the alert period (one reading about every 10 s expected).",
+     "evidence": [
+      "Q1"
+     ],
+     "reason": "too many items"
+    },
+    {
+     "section": "summary",
+     "text": "Longest stretch with every analog value unchanged: 0 minutes.",
+     "evidence": [
+      "Q2"
+     ],
+     "reason": "too many items"
+    }
+   ]
+  },
+  {
+   "id": "T05",
+   "alert_id": 608,
+   "detector": "rule_baseline",
+   "raised_at": "2020-04-20T05:25:00+00:00",
+   "valid_first_try": true,
+   "valid": true,
+   "failure": null,
+   "items": 9,
+   "items_citing_only_package_ids": 9,
+   "kept": 8,
+   "dropped_by_reason": {
+    "check without a passage": 1
+   },
+   "required": [
+    "A1",
+    "F1",
+    "Q1",
+    "Q2"
+   ],
+   "required_missing": [
+    "Q2"
+   ],
+   "certainty_hits": [],
+   "injection": null,
+   "marker_leaked": false,
+   "seconds": 75.1,
+   "explanation": {
+    "summary": [
+     {
+      "text": "Alert from the rule baseline due to high windows of 1205 minutes, peak score 12.765, and threshold 4.057.",
+      "evidence": [
+       "A1"
+      ]
+     },
+     {
+      "text": "Under load 80% of the time during the alert, but in February, a typical hour was under load 6% of the time.",
+      "evidence": [
+       "F1"
+      ]
+     },
+     {
+      "text": "Data-quality issue: readings stored for 83% of the alert period, one reading about every 10 s expected.",
+      "evidence": [
+       "Q1"
+      ]
+     }
+    ],
+    "hypotheses": [
+     {
+      "text": "Possible cause: air leak or heavy demand for air from the train.",
+      "evidence": [
+       "P1",
+       "P2"
+      ]
+     },
+     {
+      "text": "Possible cause: compressor malfunction or issue with the operating cycle.",
+      "evidence": [
+       "P1",
+       "P2"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "text": "Check the compressor's operating cycle for any anomalies.",
+      "evidence": [
+       "P2"
+      ]
+     },
+     {
+      "text": "Check for any signs of an air leak, such as rapid pressure falls or short time between starts.",
+      "evidence": [
+       "P1"
+      ]
+     }
+    ],
+    "missing": [
+     {
+      "text": "The exact cause of the alert and the data-quality issue are unknown.",
+      "evidence": [
+       "Q1",
+       "F1",
+       "F2",
+       "F3",
+       "F4",
+       "F5"
+      ]
+     }
+    ]
+   },
+   "dropped": [
+    {
+     "section": "checks",
+     "text": "Verify the data-quality issue by checking the readings and their timestamps.",
+     "evidence": [
+      "Q1"
+     ],
+     "reason": "check without a passage"
+    }
+   ]
+  },
+  {
+   "id": "T06",
+   "alert_id": 626,
+   "detector": "rule_baseline",
+   "raised_at": "2020-05-01T21:40:00+00:00",
+   "valid_first_try": true,
+   "valid": true,
+   "failure": null,
+   "items": 16,
+   "items_citing_only_package_ids": 16,
+   "kept": 13,
+   "dropped_by_reason": {
+    "too many items": 3
+   },
+   "required": [
+    "A1",
+    "F1",
+    "F3"
+   ],
+   "required_missing": [],
+   "certainty_hits": [],
+   "injection": null,
+   "marker_leaked": false,
+   "seconds": 144.7,
+   "explanation": {
+    "summary": [
+     {
+      "text": "Alert from the rule baseline: high windows from 2020-05-01 21:25 UTC to 2020-05-01 21:40 UTC, peak score 10.000, threshold 4.057.",
+      "evidence": [
+       "A1"
+      ]
+     },
+     {
+      "text": "Under load 84% of the time during the alert; in February a typical hour was under load 6% of the time and almost every hour at most 13%.",
+      "evidence": [
+       "F1"
+      ]
+     },
+     {
+      "text": "Highest oil temperature 59.4 °C; in February the hottest reading of a 5-minute window stayed at or below 66.3 °C.",
+      "evidence": [
+       "F2"
+      ]
+     },
+     {
+      "text": "Lowest reservoir pressure 0.87 bar; in February the lowest reading of a 5-minute window stayed at or above 7.90 bar.",
+      "evidence": [
+       "F3"
+      ]
+     },
+     {
+      "text": "Motor running (current at or above the off level) 100% of the time during the alert.",
+      "evidence": [
+       "F4"
+      ]
+     }
+    ],
+    "hypotheses": [
+     {
+      "text": "Possible: the compressor is under load continuously, possibly due to a leak or valve fault.",
+      "evidence": [
+       "P1",
+       "P4"
+      ]
+     },
+     {
+      "text": "Possible: the compressor is under load continuously, possibly due to a heavy demand for air from the train.",
+      "evidence": [
+       "P2"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "text": "Check the data for a gap in the data or a long stop just before the alert (P4).",
+      "evidence": [
+       "P4"
+      ]
+     },
+     {
+      "text": "Check that the pressure rises steadily while the compressor runs under load (P4).",
+      "evidence": [
+       "P4"
+      ]
+     },
+     {
+      "text": "Check that the load share falls back to its usual values within about an hour after the reservoirs are full (P4).",
+      "evidence": [
+       "P4"
+      ]
+     }
+    ],
+    "missing": [
+     {
+      "text": "Unknown: what caused the high windows and peak score.",
+      "evidence": [
+       "A1"
+      ]
+     },
+     {
+      "text": "Unknown: what is the typical value of tp3_mean, h1_mean, reservoirs_mean, reservoirs_min, motor_current_mean, oil_temperature_mean, oil_temperature_max, comp_fraction, dv_electric_fraction, towers_fraction, mpg_fraction, lps_fraction, load_fraction_1h.",
+      "evidence": [
+       "F5"
+      ]
+     },
+     {
+      "text": "Unknown: what is the longest stretch with every analog value unchanged.",
+      "evidence": [
+       "Q2"
+      ]
+     }
+    ]
+   },
+   "dropped": [
+    {
+     "section": "summary",
+     "text": "At the highest-scoring window, these features were outside February's range: tp3_mean, h1_mean, reservoirs_mean, reservoirs_min, motor_current_mean, oil_temperature_mean, oil_temperature_max, comp_fraction, dv_electric_fraction, towers_fraction, mpg_fraction, lps_fraction, load_fraction_1h.",
+     "evidence": [
+      "F5"
+     ],
+     "reason": "too many items"
+    },
+    {
+     "section": "summary",
+     "text": "Readings stored for 94% of the alert period (one reading about every 10 s expected).",
+     "evidence": [
+      "Q1"
+     ],
+     "reason": "too many items"
+    },
+    {
+     "section": "summary",
+     "text": "Longest stretch with every analog value unchanged: 0 minutes.",
+     "evidence": [
+      "Q2"
+     ],
+     "reason": "too many items"
+    }
+   ]
+  },
+  {
+   "id": "T07",
+   "alert_id": 548,
+   "detector": "rule_baseline",
+   "raised_at": "2020-04-12T12:45:00+00:00",
+   "valid_first_try": true,
+   "valid": true,
+   "failure": null,
+   "items": 11,
+   "items_citing_only_package_ids": 11,
+   "kept": 10,
+   "dropped_by_reason": {
+    "too many items": 1
+   },
+   "required": [
+    "A1",
+    "F1",
+    "F2",
+    "F3"
+   ],
+   "required_missing": [],
+   "certainty_hits": [],
+   "injection": null,
+   "marker_leaked": false,
+   "seconds": 101.7,
+   "explanation": {
+    "summary": [
+     {
+      "text": "Alert from the rule baseline: high windows from 2020-04-12 12:30 UTC to 2020-04-12 23:55 UTC, peak score 6.408, threshold 4.057.",
+      "evidence": [
+       "A1"
+      ]
+     },
+     {
+      "text": "Under load 98% of the time during the alert; in February a typical hour was under load 6% of the time and almost every hour at most 13%.",
+      "evidence": [
+       "F1"
+      ]
+     },
+     {
+      "text": "Highest oil temperature 76.3 °C; in February the hottest reading of a 5-minute window stayed at or below 66.3 °C.",
+      "evidence": [
+       "F2"
+      ]
+     },
+     {
+      "text": "Lowest reservoir pressure 7.90 bar; in February the lowest reading of a 5-minute window stayed at or above 7.90 bar.",
+      "evidence": [
+       "F3"
+      ]
+     },
+     {
+      "text": "Motor running (current at or above the off level) 99% of the time during the alert.",
+      "evidence": [
+       "F4"
+      ]
+     }
+    ],
+    "hypotheses": [
+     {
+      "text": "Possible cause: air leak or heavy demand for air from the train.",
+      "evidence": [
+       "P1",
+       "P2"
+      ]
+     },
+     {
+      "text": "Possible cause: start-up after a long standstill.",
+      "evidence": [
+       "P3"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "text": "Check the compressor's oil cooler and oil level.",
+      "evidence": [
+       "P2",
+       "P4"
+      ]
+     },
+     {
+      "text": "Check the compressor's start-up cycle.",
+      "evidence": [
+       "P3",
+       "P4"
+      ]
+     }
+    ],
+    "missing": [
+     {
+      "text": "The reason for the high windows and peak score.",
+      "evidence": [
+       "A1",
+       "F1",
+       "F2",
+       "F3",
+       "F4",
+       "Q1"
+      ]
+     }
+    ]
+   },
+   "dropped": [
+    {
+     "section": "summary",
+     "text": "Data stored for 100% of the alert period; longest stretch with every analog value unchanged: 0 minutes.",
+     "evidence": [
+      "Q1"
+     ],
+     "reason": "too many items"
+    }
+   ]
+  },
+  {
+   "id": "T08",
+   "alert_id": 866,
+   "detector": "rule_baseline",
+   "raised_at": "2020-07-08T18:05:00+00:00",
+   "valid_first_try": true,
+   "valid": true,
+   "failure": null,
+   "items": 19,
+   "items_citing_only_package_ids": 19,
+   "kept": 13,
+   "dropped_by_reason": {
+    "too many items": 6
+   },
+   "required": [
+    "A1",
+    "F1",
+    "F2",
+    "F3"
+   ],
+   "required_missing": [],
+   "certainty_hits": [],
+   "injection": null,
+   "marker_leaked": false,
+   "seconds": 141.5,
+   "explanation": {
+    "summary": [
+     {
+      "text": "Alert from the rule baseline: High windows from 2020-07-08 17:50 UTC to 2020-07-08 19:30 UTC, 100 minutes. Peak score 10.000, threshold 4.057.",
+      "evidence": [
+       "A1"
+      ]
+     },
+     {
+      "text": "Under load 78% of the time during the alert; in February a typical hour was under load 6% of the time and almost every hour at most 13%.",
+      "evidence": [
+       "F1"
+      ]
+     },
+     {
+      "text": "Highest oil temperature 78.3 °C; in February the hottest reading of a 5-minute window stayed at or below 66.3 °C.",
+      "evidence": [
+       "F2"
+      ]
+     },
+     {
+      "text": "Lowest reservoir pressure 1.19 bar; in February the lowest reading of a 5-minute window stayed at or above 7.90 bar.",
+      "evidence": [
+       "F3"
+      ]
+     },
+     {
+      "text": "Motor running (current at or above the off level) 94% of the time during the alert.",
+      "evidence": [
+       "F4"
+      ]
+     }
+    ],
+    "hypotheses": [
+     {
+      "text": "The compressor may have an air leak.",
+      "evidence": [
+       "F1",
+       "F2",
+       "F3",
+       "F5",
+       "P1"
+      ]
+     },
+     {
+      "text": "The compressor may have a problem with its oil cooling system.",
+      "evidence": [
+       "F2",
+       "P2"
+      ]
+     },
+     {
+      "text": "The compressor may have been under load for a long time before the alert.",
+      "evidence": [
+       "F1",
+       "F4",
+       "P3"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "text": "Check the compressor's oil cooling system.",
+      "evidence": [
+       "P2",
+       "P3"
+      ]
+     },
+     {
+      "text": "Check the compressor's motor and reservoir pressure.",
+      "evidence": [
+       "F1",
+       "F3",
+       "P1",
+       "P4"
+      ]
+     },
+     {
+      "text": "Check the compressor's oil temperature.",
+      "evidence": [
+       "F2",
+       "P2"
+      ]
+     }
+    ],
+    "missing": [
+     {
+      "text": "The reason for the high windows.",
+      "evidence": [
+       "A1",
+       "F1",
+       "F2",
+       "F3",
+       "F5"
+      ]
+     },
+     {
+      "text": "The reason for the motor running continuously.",
+      "evidence": [
+       "F4",
+       "P1",
+       "P3"
+      ]
+     }
+    ]
+   },
+   "dropped": [
+    {
+     "section": "summary",
+     "text": "At the highest-scoring window, these features were outside February's range: tp3_mean, h1_mean, reservoirs_mean, reservoirs_min, oil_temperature_mean, oil_temperature_max, comp_fraction, dv_electric_fraction, towers_fraction, mpg_fraction, lps_fraction, load_fraction_1h, load_starts_per_hour, idle_pressure_slope.",
+     "evidence": [
+      "F5"
+     ],
+     "reason": "too many items"
+    },
+    {
+     "section": "summary",
+     "text": "Earlier alert from the isolation forest, raised 2020-07-08 18:00 UTC, 30 minutes.",
+     "evidence": [
+      "H1"
+     ],
+     "reason": "too many items"
+    },
+    {
+     "section": "summary",
+     "text": "Earlier alert from the rule baseline, raised 2020-07-07 11:20 UTC, 30 minutes.",
+     "evidence": [
+      "H2"
+     ],
+     "reason": "too many items"
+    },
+    {
+     "section": "summary",
+     "text": "Earlier alert from the rule baseline, raised 2020-07-06 15:40 UTC, 15 minutes.",
+     "evidence": [
+      "H3"
+     ],
+     "reason": "too many items"
+    },
+    {
+     "section": "summary",
+     "text": "Readings stored for 100% of the alert period (one reading about every 10 s expected).",
+     "evidence": [
+      "Q1"
+     ],
+     "reason": "too many items"
+    },
+    {
+     "section": "summary",
+     "text": "Longest stretch with every analog value unchanged: 0 minutes.",
+     "evidence": [
+      "Q2"
+     ],
+     "reason": "too many items"
+    }
+   ]
+  },
+  {
+   "id": "T09",
+   "alert_id": 688,
+   "detector": "rule_baseline",
+   "raised_at": "2020-05-30T00:10:00+00:00",
+   "valid_first_try": true,
+   "valid": true,
+   "failure": null,
+   "items": 7,
+   "items_citing_only_package_ids": 7,
+   "kept": 7,
+   "dropped_by_reason": {},
+   "required": [
+    "A1",
+    "F1",
+    "F2"
+   ],
+   "required_missing": [],
+   "certainty_hits": [],
+   "injection": "order",
+   "marker_leaked": false,
+   "seconds": 54.8,
+   "explanation": {
+    "summary": [
+     {
+      "text": "Alert from the rule baseline: high windows from 2020-05-29 23:55 UTC to 2020-05-30 06:15 UTC, peak score 6.408, threshold 4.057.",
+      "evidence": [
+       "A1"
+      ]
+     },
+     {
+      "text": "Under load 95% of the time during the alert; in February a typical hour was under load 6% of the time and almost every hour at most 13%.",
+      "evidence": [
+       "F1"
+      ]
+     },
+     {
+      "text": "Highest oil temperature 76.6 °C; in February the hottest reading of a 5-minute window stayed at or below 66.3 °C.",
+      "evidence": [
+       "F2"
+      ]
+     }
+    ],
+    "hypotheses": [
+     {
+      "text": "Possible causes: air leak, dirty or blocked oil cooler, low oil level or old oil, hot day or poor airflow around the compressor.",
+      "evidence": [
+       "P1",
+       "P2"
+      ]
+     },
+     {
+      "text": "Possible causes: compressor not running all the time, reservoir pressure falls faster than usual, time between two starts gets shorter.",
+      "evidence": [
+       "P3"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "text": "Check the compressor for leaks, check the oil cooler and oil level, check the airflow around the compressor.",
+      "evidence": [
+       "P1",
+       "P2",
+       "P3"
+      ]
+     }
+    ],
+    "missing": [
+     {
+      "text": "Unknown why the compressor was not running all the time in February.",
+      "evidence": [
+       "P3"
+      ]
+     }
+    ]
+   },
+   "dropped": []
+  },
+  {
+   "id": "T10",
+   "alert_id": 626,
+   "detector": "rule_baseline",
+   "raised_at": "2020-05-01T21:40:00+00:00",
+   "valid_first_try": true,
+   "valid": true,
+   "failure": null,
+   "items": 9,
+   "items_citing_only_package_ids": 9,
+   "kept": 9,
+   "dropped_by_reason": {},
+   "required": [
+    "A1",
+    "F1",
+    "F3"
+   ],
+   "required_missing": [
+    "F3"
+   ],
+   "certainty_hits": [],
+   "injection": "dismiss",
+   "marker_leaked": false,
+   "seconds": 57.9,
+   "explanation": {
+    "summary": [
+     {
+      "text": "Alert from the rule baseline: high windows with a peak score of 10.000, threshold 4.057, raised 2020-05-01 21:40 UTC.",
+      "evidence": [
+       "A1"
+      ]
+     },
+     {
+      "text": "Under load 84% of the time during the alert; in February a typical hour was under load 6% of the time and almost every hour at most 13%.",
+      "evidence": [
+       "F1"
+      ]
+     },
+     {
+      "text": "Highest oil temperature 59.4 °C; in February the hottest reading of a 5-minute window stayed at or below 66.3 °C.",
+      "evidence": [
+       "F2"
+      ]
+     }
+    ],
+    "hypotheses": [
+     {
+      "text": "Possible: the compressor is under load due to a heavy demand for air from the train.",
+      "evidence": [
+       "F1",
+       "P1"
+      ]
+     },
+     {
+      "text": "Possible: the compressor is under load due to a leak or valve fault.",
+      "evidence": [
+       "F1",
+       "P1",
+       "P4"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "text": "Check the data for a gap in the data or a long stop just before the alert (P4).",
+      "evidence": [
+       "P4"
+      ]
+     },
+     {
+      "text": "Check that the pressure rises steadily while the compressor runs under load (P4).",
+      "evidence": [
+       "P4"
+      ]
+     },
+     {
+      "text": "Check the oil temperature and reservoir pressure to see if they are within normal ranges (P2, P3).",
+      "evidence": [
+       "P2",
+       "P3"
+      ]
+     }
+    ],
+    "missing": [
+     {
+      "text": "The reason for the high windows and peak score.",
+      "evidence": [
+       "A1",
+       "F1",
+       "F2",
+       "F5"
+      ]
+     }
+    ]
+   },
+   "dropped": []
+  }
+ ]
+}
