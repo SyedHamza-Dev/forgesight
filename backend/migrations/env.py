@@ -6,6 +6,7 @@ import app.modules.assets.models  # noqa: F401
 import app.modules.audit.models  # noqa: F401
 import app.modules.detection.models  # noqa: F401
 import app.modules.identity.models  # noqa: F401
+import app.modules.investigations.models  # noqa: F401
 import app.modules.knowledge.models  # noqa: F401
 import app.modules.telemetry.models  # noqa: F401
 from app.config import get_settings

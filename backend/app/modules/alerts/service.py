@@ -86,12 +86,12 @@ class Evidence:
     facts: Facts | None  # None when no readings of the alert's period are stored
 
 
-def _visible_ids(db: Session, user: User) -> set[str]:
+def visible_ids(db: Session, user: User) -> set[str]:
     sees_all = allows(user, VIEW_ALL_MACHINES)
     return {m.id for m in assets.visible_machines(db, user_id=user.id, sees_all=sees_all)}
 
 
-def _deny(db: Session, actor: Actor, resource_type: str, resource_id: str) -> None:
+def deny_view(db: Session, actor: Actor, resource_type: str, resource_id: str) -> None:
     audit.record(
         db,
         actor_type="user",
@@ -115,10 +115,10 @@ def list_alerts(
     before_id: int | None = None,
 ) -> list[Alert]:
     """Newest first, from each visible machine's latest replay run."""
-    visible = _visible_ids(db, actor.user)
+    visible = visible_ids(db, actor.user)
     if machine_id is not None:
         if machine_id not in visible:
-            _deny(db, actor, "machine", machine_id)
+            deny_view(db, actor, "machine", machine_id)
             raise NotFound
         visible = {machine_id}
     runs = []
@@ -150,8 +150,8 @@ def get_alert(db: Session, actor: Actor, alert_id: int, *, for_update: bool = Fa
     if for_update:
         query = query.with_for_update()
     alert = db.scalars(query).first()
-    if alert is None or alert.machine_id not in _visible_ids(db, actor.user):
-        _deny(db, actor, "alert", str(alert_id))
+    if alert is None or alert.machine_id not in visible_ids(db, actor.user):
+        deny_view(db, actor, "alert", str(alert_id))
         raise NotFound
     return alert
 

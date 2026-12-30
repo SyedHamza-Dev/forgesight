@@ -68,6 +68,18 @@ The replayer has a separate service credential that can only publish events.
   answers 404 for both an unknown and a restricted document, so an operator cannot learn which
   restricted documents exist; each such refusal is audited as `document.view` denied.
 
+## Implemented so far (M5)
+- `investigations.start` (engineer, admin) is checked in `investigations/service.py` before the
+  alert is looked up. `POST /investigations` then needs an alert the caller may see; otherwise
+  it answers 404 "Alert not found.", audited as `alert.view` denied. A started investigation is
+  audited as `investigation.start`.
+- `GET /investigations/{id}` is machine-scoped like alerts: an unknown investigation and one on
+  another machine get the same 404, audited as `investigation.view` denied.
+- Operators may open investigations of their machines, so the evidence package searches only
+  documents for everyone: a restricted passage never reaches an operator through it.
+- The application role may insert and read investigations, not update or delete them, so a
+  stored evidence package cannot change.
+
 ## Audit entry
 actor, actor type, action, resource type and id, outcome (allowed / denied / failed), timestamp (UTC),
 request id. No passwords, tokens or document contents. The application can insert and read

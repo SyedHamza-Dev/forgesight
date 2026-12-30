@@ -46,6 +46,8 @@ const ACTIONS: Record<string, string> = {
   "document.import": "Document imported",
   "document.search": "Documents searched",
   "document.view": "Document viewed",
+  "investigation.start": "Investigation started",
+  "investigation.view": "Investigation viewed",
 };
 
 function actionLabel(action: string): string {
