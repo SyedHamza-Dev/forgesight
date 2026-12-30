@@ -1,4 +1,4 @@
-"""Where validated events go next (ADR-0003). Today a Postgres inbox; Kafka at M7."""
+"""Where validated events go next (ADR-0003). A Postgres inbox; no broker (ADR-0014)."""
 
 from collections.abc import Sequence
 from typing import Protocol

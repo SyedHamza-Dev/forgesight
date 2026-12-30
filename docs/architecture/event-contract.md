@@ -30,7 +30,7 @@ Values above are placeholders, not dataset rows.
 - Unique key: (`machine_id`, `replay_run_id`, `event_time`). Redelivery is ignored; a new replay run is allowed.
 - Unknown fields and non-finite numbers are rejected.
 - Invalid events go to a rejected-events table with the reason.
-- Ordering is not guaranteed; consumers order by `event_time`. `machine_id` is the future Kafka key.
+- Ordering is not guaranteed; consumers order by `event_time`. `machine_id` would be the key if a broker were added (ADR-0014).
 - One event per CSV row (about every 10 seconds of dataset time). The unnamed first CSV column is
   not sent.
 

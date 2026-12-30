@@ -6,7 +6,7 @@ pages (M2); detector files loaded by the worker, window scores, alerts and their
 document import, passages, keyword and embedding search through a local Ollama, and the
 knowledge pages (M4).
 Updated when a milestone adds a new entry point
-(ingestion in M2, documents in M4, the LLM in M5, MCP in M6, Kafka in M7).
+(ingestion in M2, documents in M4, the LLM in M5, MCP if M6 is built).
 
 ForgeSight is a portfolio project that runs on one laptop and replays a public dataset. Nothing in
 it controls equipment. The goal is still to build it the way a real internal tool would be built.

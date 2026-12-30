@@ -5,7 +5,7 @@ Replayer (CLI) --HTTP--> API (FastAPI) --publisher interface--> inbox table
                               |                                     |
 Next.js web <--REST / SSE-----+                                     v
                               |                                  Worker
-                         tool layer  <---- MCP adapter (M6)   (ingest, detect,
+                         tool layer  <---- MCP (optional)     (ingest, detect,
                               |                              alerts, doc jobs)
                          PostgreSQL + pgvector  <-------------------+
                               ^

@@ -1,5 +1,5 @@
 # ADR-0003: Publisher interface now, Kafka at M7
-Status: Accepted (2026-12-25)
+Status: Accepted (2026-12-25); Kafka at M7 dropped by ADR-0014 (2026-12-30)
 
 **Decision.** Ingestion goes through `EventPublisher.publish(event)`. First implementation writes to
 a Postgres inbox table consumed by the worker.

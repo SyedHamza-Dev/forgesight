@@ -6,4 +6,4 @@ SameSite cookie; CSRF protection on state-changing requests; login rate limit. N
 Web and API are served from one origin through the Next.js proxy.
 **Why.** Sessions can be revoked at once; no token handling in browser JavaScript.
 **Alternatives.** JWT (harder revocation), external OIDC provider (extra service, can come later).
-**Open.** MCP authentication is decided at M6.
+**Open.** MCP authentication is decided if M6 is built (ADR-0014).

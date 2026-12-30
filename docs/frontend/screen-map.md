@@ -13,7 +13,6 @@ Next.js + TypeScript. Component and chart libraries are chosen at M1 in an ADR.
 /tickets, /tickets/[id]   Tickets and history                      M5
 /admin/users              Users, roles, machine assignment         M1
 /admin/audit              Audit log                                M1
-/admin/health             Ingestion and worker health              M7
 ```
 
 ## Every screen
