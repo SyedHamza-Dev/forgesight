@@ -15,6 +15,8 @@ RESOLVE_ALERTS = "alerts.resolve"
 READ_RESTRICTED_DOCUMENTS = "documents.read_restricted"
 # Investigations are seen like alerts: by everyone who may see the machine.
 START_INVESTIGATIONS = "investigations.start"
+# Tickets too are seen by everyone who may see the machine.
+MANAGE_TICKETS = "tickets.manage"
 
 # Deny by default: an action is allowed only for the roles listed here.
 # Matrix: docs/security/access-control.md
@@ -26,6 +28,7 @@ ALLOWED_ROLES: dict[str, frozenset[str]] = {
     RESOLVE_ALERTS: frozenset({"engineer", "admin"}),
     READ_RESTRICTED_DOCUMENTS: frozenset({"engineer", "admin"}),
     START_INVESTIGATIONS: frozenset({"engineer", "admin"}),
+    MANAGE_TICKETS: frozenset({"engineer", "admin"}),
 }
 
 

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
 import { formatValue } from "@/components/charts/format";
+import { FilterLinks } from "@/components/filter-links";
 import { PageHeader } from "@/components/page-header";
 import { PageContainer } from "@/components/shell/page-container";
 import { EmptyState } from "@/components/states";
@@ -16,7 +17,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { DETECTORS, NOT_A_DIAGNOSIS, STATUS, formatDuration } from "@/lib/alerts";
 import { serverApi } from "@/lib/server/session";
 import type { AlertStatus, AlertSummary } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Alerts" };
 
@@ -44,26 +44,6 @@ function href(status: AlertStatus | null, before?: number): string {
   if (before) params.set("before", String(before));
   const query = params.toString();
   return query ? `/alerts?${query}` : "/alerts";
-}
-
-function Filters({ status }: { status: AlertStatus | null }) {
-  return (
-    <nav aria-label="Status" className="flex w-fit rounded-md border p-0.5">
-      {FILTERS.map((f) => (
-        <Link
-          key={f.label}
-          href={href(f.key)}
-          aria-current={f.key === status ? "page" : undefined}
-          className={cn(
-            "h-7 rounded-sm px-2.5 text-xs leading-7 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
-            f.key === status ? "bg-accent font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {f.label}
-        </Link>
-      ))}
-    </nav>
-  );
 }
 
 async function AlertTable({ status, before }: { status: AlertStatus | null; before: number | null }) {
@@ -174,7 +154,10 @@ export default async function Page({ searchParams }: PageProps<"/alerts">) {
         title="Alerts"
         description={`Newest first, from each machine's latest replay run. ${NOT_A_DIAGNOSIS}`}
       />
-      <Filters status={status} />
+      <FilterLinks
+        label="Status"
+        items={FILTERS.map((f) => ({ label: f.label, href: href(f.key), current: f.key === status }))}
+      />
       <Suspense key={`${status}-${before}`} fallback={<TableSkeleton />}>
         <AlertTable status={status} before={before} />
       </Suspense>

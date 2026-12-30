@@ -201,6 +201,33 @@ export type InvestigationSummary = {
   explanation_status: ExplanationStatus;
 };
 
+export type TicketStatus = "open" | "in_progress" | "done" | "cancelled";
+export type TicketPriority = "low" | "medium" | "high";
+
+/** As returned by GET /tickets. */
+export type TicketSummary = {
+  id: number;
+  investigation_id: number;
+  machine_id: string;
+  title: string;
+  priority: TicketPriority;
+  status: TicketStatus;
+  created_at: string;
+  created_by: string;
+};
+
+export type TicketChange = { changed_at: string; changed_by: string } & (
+  | { field: "status"; old: TicketStatus; new: TicketStatus }
+  | { field: "priority"; old: TicketPriority; new: TicketPriority }
+);
+
+/** As returned by GET /tickets/{id}. */
+export type Ticket = TicketSummary & {
+  note: string;
+  /** Newest first. */
+  history: TicketChange[];
+};
+
 export const ROLES =["operator", "engineer", "admin"] as const satisfies readonly Role[];
 
 export const SESSION_COOKIE = "forgesight_session";

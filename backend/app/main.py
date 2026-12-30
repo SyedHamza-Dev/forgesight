@@ -15,6 +15,7 @@ from app.modules.investigations import api as investigations_api
 from app.modules.knowledge import api as knowledge_api
 from app.modules.telemetry import api as telemetry_api
 from app.modules.telemetry import machines_api, queries
+from app.modules.tickets import api as tickets_api
 
 # Largest request body accepted for ingestion (a full batch of 1,000 events is about 600 KB).
 MAX_INGEST_BODY = 2 * 1024 * 1024
@@ -28,6 +29,7 @@ app.include_router(machines_api.router)
 app.include_router(alerts_api.router)
 app.include_router(knowledge_api.router)
 app.include_router(investigations_api.router)
+app.include_router(tickets_api.router)
 
 
 @app.middleware("http")

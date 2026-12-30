@@ -14,9 +14,19 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DETECTORS } from "@/lib/alerts";
 import { EXPLANATION_SECTIONS, EXPLANATION_STATUS, evidenceAnchor } from "@/lib/investigations";
-import { NotFound, serverApi } from "@/lib/server/session";
-import type { AlertDetail, EvidenceItem, EvidencePackage, Explanation, Investigation } from "@/lib/types";
+import { NotFound, getCurrentUser, serverApi } from "@/lib/server/session";
+import { TICKET_STATUS } from "@/lib/tickets";
+import type {
+  AlertDetail,
+  EvidenceItem,
+  EvidencePackage,
+  Explanation,
+  Investigation,
+  TicketSummary,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+import { CreateTicket } from "./create-ticket";
 
 export const metadata: Metadata = { title: "Investigation" };
 
@@ -328,6 +338,39 @@ function Missing({ evidence, explanation }: { evidence: EvidencePackage; explana
   );
 }
 
+function TicketBlock({
+  ticket,
+  investigationId,
+  canCreate,
+}: {
+  ticket: TicketSummary | undefined;
+  investigationId: number;
+  canCreate: boolean;
+}) {
+  return (
+    <section
+      aria-label="Ticket"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3 text-sm"
+    >
+      {ticket ? (
+        <>
+          <Link href={`/tickets/${ticket.id}`} className="font-medium break-words underline-offset-2 hover:underline">
+            Ticket {ticket.id}: {ticket.title}
+          </Link>
+          <Badge variant={TICKET_STATUS[ticket.status].tone}>{TICKET_STATUS[ticket.status].label}</Badge>
+        </>
+      ) : canCreate ? (
+        <>
+          <p>Does someone need to act on this?</p>
+          <CreateTicket investigationId={investigationId} />
+        </>
+      ) : (
+        <p className="text-muted-foreground">No ticket yet. Engineers and admins create tickets.</p>
+      )}
+    </section>
+  );
+}
+
 async function InvestigationView({ id }: { id: number }) {
   let investigation: Investigation;
   try {
@@ -343,6 +386,10 @@ async function InvestigationView({ id }: { id: number }) {
     // The machine assignment can be removed between the two requests.
     if (!(error instanceof NotFound)) throw error;
   }
+  const [user, tickets] = await Promise.all([
+    getCurrentUser(),
+    serverApi<TicketSummary[]>(`/tickets?investigation_id=${id}`),
+  ]);
   const { package: evidence, explanation } = investigation;
   const status = EXPLANATION_STATUS[explanation.status];
   const waiting = explanation.status === "pending" || explanation.status === "running";
@@ -376,6 +423,7 @@ async function InvestigationView({ id }: { id: number }) {
         </p>
       </div>
       <GeneratedExplanation explanation={explanation} required={evidence.required} />
+      <TicketBlock ticket={tickets[0]} investigationId={investigation.id} canCreate={user.role !== "operator"} />
       <div className="space-y-3">
         <h2 className="text-base font-semibold">Evidence</h2>
         <div className="grid items-start gap-6 lg:grid-cols-2">

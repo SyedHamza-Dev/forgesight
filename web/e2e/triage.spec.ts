@@ -183,3 +183,72 @@ test("investigations: an operator opens one on an assigned machine but cannot st
     await operator.close();
   }
 });
+
+test("tickets: an admin creates one from an investigation and changes its status", async ({ page }) => {
+  await signIn(page, ADMIN.email, "/alerts");
+  await page.getByRole("link", { name: FIRST }).click();
+  await page
+    .getByRole("region", { name: "Investigations" })
+    .getByRole("link", { name: /^Investigation \d+$/ })
+    .click();
+  await page.getByRole("region", { name: "Ticket" }).getByRole("button", { name: "Create ticket" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Create ticket" });
+  await dialog.getByRole("button", { name: "Create ticket" }).click();
+  await expect(dialog.getByText("Enter a title.")).toBeVisible();
+  await expect(dialog.getByText("Write what should be done.")).toBeVisible();
+  await dialog.getByLabel("Title").fill("Check the oil cooler");
+  await dialog.getByLabel("Work to do").fill("Clean the cooler and read the oil temperature again.");
+  await dialog.getByLabel("Priority").click();
+  await page.getByRole("option", { name: "High" }).click();
+  await dialog.getByRole("button", { name: "Create ticket" }).click();
+
+  await expect(page.getByRole("heading", { name: "Check the oil cooler" })).toBeVisible();
+  const work = page.getByRole("region", { name: "Work to do" });
+  await expect(work.getByText("Clean the cooler and read the oil temperature again.")).toBeVisible();
+  await expect(page.getByText("High priority")).toBeVisible();
+  const history = page.getByRole("region", { name: "History" });
+  await expect(history.getByRole("listitem")).toHaveCount(1);
+
+  await page.getByRole("combobox", { name: "Status" }).click();
+  await page.getByRole("option", { name: "In progress" }).click();
+  await expect(history.getByText("Status changed from Open to In progress")).toBeVisible();
+  await expect(history.getByText("Ayesha Admin")).toHaveCount(2);
+
+  // The investigation now links to its ticket instead of offering a second one.
+  await page.getByRole("link", { name: /^Investigation \d+$/ }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const block = page.getByRole("region", { name: "Ticket" });
+  await expect(block.getByRole("link", { name: /^Ticket \d+: Check the oil cooler$/ })).toBeVisible();
+  await expect(block.getByText("In progress")).toBeVisible();
+  await expect(block.getByRole("button", { name: "Create ticket" })).toHaveCount(0);
+
+  await page.goto("/tickets?status=done");
+  await expect(page.getByText("No tickets with this status")).toBeVisible();
+  await page.getByRole("navigation", { name: "Status" }).getByRole("link", { name: "In progress" }).click();
+  await expect(page.getByRole("link", { name: "Check the oil cooler" })).toBeVisible();
+});
+
+test("tickets: an operator reads those of assigned machines but cannot change them", async ({ page, browser }) => {
+  await signIn(page, ADMIN.email, "/tickets");
+  const path = await page.getByRole("link", { name: "Check the oil cooler" }).getAttribute("href");
+
+  const operator = await browser.newPage();
+  await signIn(operator, OPERATOR.email, "/tickets");
+  await expect(operator.getByText("No tickets yet")).toBeVisible();
+  await operator.goto(path ?? "/");
+  await expect(operator.getByText("Ticket not found")).toBeVisible();
+
+  await setOperatorMachines(page, ["compressor-001"]);
+  try {
+    await operator.goto(path ?? "/");
+    await expect(operator.getByRole("heading", { name: "Check the oil cooler" })).toBeVisible();
+    await expect(operator.getByText("Engineers and admins change tickets.")).toBeVisible();
+    await expect(operator.getByRole("combobox")).toHaveCount(0);
+    // The API refuses an operator even without the controls.
+    expect(await apiStatus(operator, path ?? "/", "PATCH", { status: "done" })).toBe(403);
+  } finally {
+    await setOperatorMachines(page, []);
+    await operator.close();
+  }
+});

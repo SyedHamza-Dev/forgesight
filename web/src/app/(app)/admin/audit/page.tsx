@@ -48,6 +48,9 @@ const ACTIONS: Record<string, string> = {
   "document.view": "Document viewed",
   "investigation.start": "Investigation started",
   "investigation.view": "Investigation viewed",
+  "ticket.create": "Ticket created",
+  "ticket.update": "Ticket changed",
+  "ticket.view": "Ticket viewed",
 };
 
 function actionLabel(action: string): string {

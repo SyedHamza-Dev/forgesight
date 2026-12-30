@@ -84,6 +84,13 @@ The replayer has a separate service credential that can only publish events.
 - The worker writes the explanation from the stored package alone; it reads nothing the person
   who started the investigation could not see. The API shows only the items that passed code's
   checks, with a count of the dropped ones; their text stays in the database for evaluation.
+- `tickets.manage` (engineer, admin) is checked in `tickets/service.py` before anything is looked
+  up. Creating a ticket needs an investigation the caller may see (otherwise 404, audited as
+  `investigation.view` denied). Everyone who may see the machine reads its tickets; an unknown
+  ticket and one on another machine get the same 404, audited as `ticket.view` denied.
+- Creating and changing a ticket is audited as `ticket.create` and `ticket.update`. An
+  investigation has at most one ticket; a second one is refused (409, audited as failed). The
+  application role may change only a ticket's status and priority, and may only add to its history.
 
 ## Audit entry
 actor, actor type, action, resource type and id, outcome (allowed / denied / failed), timestamp (UTC),
