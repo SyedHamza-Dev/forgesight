@@ -1,3 +1,5 @@
+import threading
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -13,8 +15,9 @@ from app.modules.alerts.models import Alert
 from app.modules.audit.models import AuditEntry
 from app.modules.detection import model
 from app.modules.detection.models import WindowScore
-from app.modules.investigations import collector
-from app.modules.investigations.models import Investigation
+from app.modules.investigations import collector, explanation, jobs
+from app.modules.investigations.llm import OllamaExplainer
+from app.modules.investigations.models import Explanation, Investigation
 from app.modules.knowledge import api as knowledge_api
 from app.modules.knowledge import importer
 from app.modules.knowledge import service as knowledge
@@ -22,6 +25,7 @@ from app.modules.telemetry.models import Reading
 from app.modules.telemetry.queries import MEASUREMENTS, SIGNALS
 from tests.knowledge_fakes import DownEmbedder, FakeEmbedder
 from tests.test_alerts import assigned
+from tests.test_explanations import ScriptedExplainer, answer
 from tests.test_machines import add_readings
 from tests.users import signed_in
 
@@ -363,3 +367,152 @@ def test_signed_out_callers_are_refused(db):
 
     assert start(client, 1).status_code == 401
     assert client.get("/investigations/1").status_code == 401
+
+
+def started(db, run, *, name="admin", minutes=0):
+    """An investigation started by a new admin; returns (client, investigation id)."""
+    client, _ = signed_in(db, "admin", name)
+    response = start(client, add_alert(db, run, start=T0 + timedelta(minutes=minutes)))
+    assert response.status_code == 201, response.text
+    return client, response.json()["id"]
+
+
+def set_job(db, investigation_id, **values):
+    job = db.get(Explanation, investigation_id)
+    for name, value in values.items():
+        setattr(job, name, value)
+    db.commit()
+
+
+def test_the_worker_writes_the_checked_explanation(db, engines, run):
+    client, investigation_id = started(db, run)
+    waiting = client.get(f"/investigations/{investigation_id}").json()["explanation"]
+    assert waiting == {
+        "status": "pending",
+        "model": None,
+        "prompt_version": None,
+        "finished_at": None,
+        "summary": [],
+        "hypotheses": [],
+        "checks": [],
+        "missing": [],
+        "dropped": 0,
+        "failure": None,
+    }
+    good = {"text": "The alert's readings are missing.", "evidence": ["A1", "Q1"]}
+    check = {"text": "The steps in the document could be followed.", "evidence": ["P1"]}
+    unknown = {"text": "The motor may be worn.", "evidence": ["F7"]}
+    explainer = ScriptedExplainer(answer(summary=[good], hypotheses=[unknown], checks=[check]))
+
+    assert jobs.explain_next(engines[1], explainer) is True
+    assert jobs.explain_next(engines[1], explainer) is False  # nothing left
+
+    written = client.get(f"/investigations/{investigation_id}").json()["explanation"]
+    assert (written["status"], written["model"], written["prompt_version"]) == (
+        "done",
+        "fake-llm",
+        explanation.PROMPT_VERSION,
+    )
+    assert (written["summary"], written["hypotheses"], written["checks"]) == ([good], [], [check])
+    assert (written["dropped"], written["failure"]) == (1, None)
+    assert written["finished_at"] is not None
+    db.expire_all()
+    assert db.get(Explanation, investigation_id).dropped[0]["reason"] == (
+        "cites an ID that is not in the package"
+    )
+
+
+def test_without_ollama_the_investigation_keeps_its_evidence(db, engines, run):
+    client, investigation_id = started(db, run)
+
+    assert jobs.explain_next(engines[1], OllamaExplainer(url="http://127.0.0.1:9")) is True
+
+    body = client.get(f"/investigations/{investigation_id}").json()
+    assert (body["explanation"]["status"], body["explanation"]["failure"]) == (
+        "failed",
+        explanation.UNAVAILABLE,
+    )
+    assert body["package"]["alert"]["id"] == "A1"
+
+
+def test_a_job_left_running_is_taken_again_once(db, engines, run):
+    _, first = started(db, run)
+    _, second = started(db, run, name="admin2", minutes=30)
+    long_ago = datetime.now(UTC) - jobs.STUCK_AFTER - timedelta(minutes=1)
+    set_job(db, first, status="running", started_at=datetime.now(UTC), attempts=1)
+    set_job(db, second, status="running", started_at=long_ago, attempts=1)
+    explainer = ScriptedExplainer(answer(summary=[{"text": "An alert.", "evidence": ["A1"]}]))
+
+    assert jobs.explain_next(engines[1], explainer) is True  # the stuck one, not the recent one
+    assert jobs.explain_next(engines[1], explainer) is False
+    db.expire_all()
+    assert (db.get(Explanation, second).status, db.get(Explanation, second).attempts) == (
+        "done",
+        2,
+    )
+    assert db.get(Explanation, first).status == "running"
+
+    set_job(db, first, started_at=long_ago, attempts=jobs.MAX_ATTEMPTS)
+    assert jobs.explain_next(engines[1], explainer) is False
+    db.expire_all()
+    given_up = db.get(Explanation, first)
+    assert (given_up.status, given_up.failure) == ("failed", jobs.INTERRUPTED)
+
+
+def test_two_workers_never_take_the_same_job(db, engines, run):
+    started(db, run)
+    explainer = ScriptedExplainer()
+    with Session(engines[1]) as one, Session(engines[1]) as other:
+        assert jobs.claim(one, explainer, datetime.now(UTC)) is not None
+        assert jobs.claim(other, explainer, datetime.now(UTC)) is None
+        one.rollback()
+        assert jobs.claim(other, explainer, datetime.now(UTC)) is not None
+        other.rollback()
+
+
+def test_the_worker_thread_runs_jobs_until_stopped(db, engines, run):
+    client, investigation_id = started(db, run)
+    explainer = ScriptedExplainer(answer(summary=[{"text": "An alert.", "evidence": ["A1"]}]))
+    stop = threading.Event()
+    thread = threading.Thread(
+        target=jobs.run, args=(engines[1], stop, explainer), kwargs={"idle_seconds": 0.05}
+    )
+    thread.start()
+    try:
+        deadline = time.monotonic() + 10
+        status = "pending"
+        while status != "done" and time.monotonic() < deadline:
+            time.sleep(0.05)
+            status = client.get(f"/investigations/{investigation_id}").json()["explanation"]
+            status = status["status"]
+    finally:
+        stop.set()
+        thread.join(timeout=5)
+    assert status == "done"
+    assert not thread.is_alive()
+
+
+def test_the_worker_thread_survives_an_error(db, engines, run, caplog):
+    class Broken:
+        model = "broken"
+
+        def answer(self, messages, schema):
+            raise RuntimeError("bug")
+
+    started(db, run)
+    stop = threading.Event()
+    thread = threading.Thread(
+        target=jobs.run,
+        args=(engines[1], stop, Broken()),
+        kwargs={"idle_seconds": 0.05, "retry_seconds": 0.05},
+    )
+    thread.start()
+    try:
+        deadline = time.monotonic() + 10
+        while "Explanation job failed" not in caplog.text and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert thread.is_alive()
+    finally:
+        stop.set()
+        thread.join(timeout=5)
+    assert "Explanation job failed" in caplog.text

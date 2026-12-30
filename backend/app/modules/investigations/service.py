@@ -12,7 +12,7 @@ from app.modules.audit import service as audit
 from app.modules.identity.models import User
 from app.modules.identity.permissions import START_INVESTIGATIONS, require
 from app.modules.investigations import collector
-from app.modules.investigations.models import Investigation
+from app.modules.investigations.models import Explanation, Investigation
 from app.modules.knowledge.embeddings import Embedder
 
 Actor = alerts.Actor
@@ -36,6 +36,8 @@ def start(db: Session, actor: Actor, alert_id: int, embedder: Embedder) -> Inves
     )
     db.add(investigation)
     db.flush()
+    # The worker writes the explanation (jobs.py); the evidence is complete without it.
+    db.add(Explanation(investigation_id=investigation.id, status="pending", attempts=0))
     audit.record(
         db,
         actor_type="user",
@@ -55,6 +57,10 @@ def get(db: Session, actor: Actor, investigation_id: int) -> Investigation:
         alerts.deny_view(db, actor, "investigation", str(investigation_id))
         raise NotFound
     return investigation
+
+
+def explanation_of(db: Session, investigation: Investigation) -> Explanation:
+    return db.get(Explanation, investigation.id)
 
 
 def creator_name(db: Session, investigation: Investigation) -> str:

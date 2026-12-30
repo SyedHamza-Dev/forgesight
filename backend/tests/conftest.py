@@ -54,7 +54,7 @@ def clean_tables(engines):
             text(
                 "TRUNCATE users, sessions, machine_assignments, audit_log, service_credentials,"
                 " telemetry_inbox, telemetry_rejected, readings, worker_heartbeats,"
-                " window_scores, alerts, detection_cursors, documents, passages, investigations"
-                " CASCADE"
+                " window_scores, alerts, detection_cursors, documents, passages, investigations,"
+                " explanations CASCADE"
             )
         )

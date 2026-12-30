@@ -1,7 +1,9 @@
-"""Telemetry worker: moves events from the inbox into readings and scores completed windows.
+"""Worker: moves events from the inbox into readings, scores completed windows, and writes
+investigation explanations in a second thread.
 
 Run with: uv run python -m app.worker
-Ctrl+C finishes the current batch and stops; a second Ctrl+C stops at once.
+Ctrl+C finishes the current batch and the explanation in progress, then stops; a second Ctrl+C
+stops at once (an interrupted explanation is taken again later).
 """
 
 import argparse
@@ -17,6 +19,8 @@ from app.db import get_engine
 from app.modules.detection import model
 from app.modules.detection.model import Detectors
 from app.modules.detection.pipeline import Run, all_runs, score_runs
+from app.modules.investigations import jobs
+from app.modules.investigations.llm import OllamaExplainer
 from app.modules.telemetry.processing import (
     BATCH_SIZE,
     MAX_BATCH_SIZE,
@@ -94,8 +98,19 @@ def main() -> None:
     signal.signal(signal.SIGTERM, request_stop)
     detectors = model.load()
     mode = detectors.mode if detectors else "off"
-    logger.info("Worker %s started, detection: %s", args.name, mode)
-    run(get_engine(), stop, name=args.name, batch_size=args.batch_size, detectors=detectors)
+    engine = get_engine()
+    explainer = OllamaExplainer()
+    # A separate thread: one explanation takes a minute or more and must not hold up telemetry.
+    explanations = threading.Thread(
+        target=jobs.run, args=(engine, stop, explainer), name="explanations", daemon=True
+    )
+    explanations.start()
+    logger.info(
+        "Worker %s started, detection: %s, explanations: %s", args.name, mode, explainer.model
+    )
+    run(engine, stop, name=args.name, batch_size=args.batch_size, detectors=detectors)
+    while explanations.is_alive():  # short joins, so that a second Ctrl+C still works
+        explanations.join(0.5)
     logger.info("Worker %s stopped", args.name)
 
 

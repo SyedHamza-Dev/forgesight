@@ -79,6 +79,9 @@ The replayer has a separate service credential that can only publish events.
   documents for everyone: a restricted passage never reaches an operator through it.
 - The application role may insert and read investigations, not update or delete them, so a
   stored evidence package cannot change.
+- The worker writes the explanation from the stored package alone; it reads nothing the person
+  who started the investigation could not see. The API shows only the items that passed code's
+  checks, with a count of the dropped ones; their text stays in the database for evaluation.
 
 ## Audit entry
 actor, actor type, action, resource type and id, outcome (allowed / denied / failed), timestamp (UTC),

@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     # Local Ollama for embeddings (M4). Optional: without it, search falls back to keywords.
     ollama_url: str = "http://127.0.0.1:11434"
     embedding_model: str = "nomic-embed-text"
+    # Local language model for explanations (M5, ADR-0013). Optional: without it an
+    # investigation shows the evidence alone.
+    llm_model: str = "llama3.2:3b"
 
 
 @lru_cache
