@@ -7,11 +7,14 @@ From backend/:
     uv run python scripts/e2e_server.py drop    # remove forgesight_e2e
 
 Only the forgesight_e2e database is created or dropped; the development database is not touched.
-Playwright starts and stops this script (web/playwright.config.ts).
+Playwright starts and stops this script (web/playwright.config.ts). While serving, explanation
+jobs are run as the worker runs them, with a scripted stand-in for the language model.
 """
 
+import json
 import os
 import sys
+import threading
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -36,6 +39,33 @@ USERS = [
     ("operator@example.com", "Omar Operator", "operator"),
     ("engineer@example.com", "Esha Engineer", "engineer"),
 ]
+
+
+class ScriptedExplainer:
+    """Stands in for the language model in the browser tests, so they do not need Ollama and
+    always see the same explanation. It answers at once from the package's own IDs, plus one
+    sentence citing an ID that does not exist, which code must drop."""
+
+    model = "e2e-scripted-model"
+
+    def answer(self, messages: list[dict[str, str]], schema: dict) -> str:
+        evidence = json.loads(messages[1]["content"].split("\n", 1)[1])
+        flagged = [f["id"] for f in evidence["facts"] if f["outside_february"]]
+        return json.dumps(
+            {
+                "summary": [
+                    {"text": "The alert's high windows are the starting point.", "evidence": ["A1"]}
+                ],
+                "hypotheses": [
+                    {"text": "The high readings may come from the test data.", "evidence": flagged}
+                ],
+                "checks": [
+                    {"text": f"The passage {p['id']} could be read first.", "evidence": [p["id"]]}
+                    for p in evidence["passages"][:1]
+                ],
+                "missing": [{"text": "This sentence cites missing evidence.", "evidence": ["Z9"]}],
+            }
+        )
 
 
 def _e2e(url: str) -> str:
@@ -71,7 +101,15 @@ def serve(owner_url: str, app_url: str) -> None:
         # so web/e2e/knowledge.spec.ts sees the same results locally and in CI.
         importer.import_documents(db, importer.parse_folder(importer.DEMO_DIR))
         db.commit()
-    engine.dispose()
+    from app.modules.investigations import jobs
+
+    # Ends with the process, like the server.
+    threading.Thread(
+        target=jobs.run,
+        args=(engine, threading.Event(), ScriptedExplainer()),
+        kwargs={"idle_seconds": 0.5},
+        daemon=True,
+    ).start()
     uvicorn.run("app.main:app", host="127.0.0.1", port=PORT)
 
 

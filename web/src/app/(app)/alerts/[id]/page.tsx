@@ -17,9 +17,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { DETECTORS, NOT_A_DIAGNOSIS, STATUS, featureLabel, formatDuration, formatFeature } from "@/lib/alerts";
 import { MOTOR_CURRENT, OIL_TEMPERATURE } from "@/lib/sensors";
 import { NotFound, getCurrentUser, serverApi } from "@/lib/server/session";
-import type { AlertDetail, Detector, SeriesResponse } from "@/lib/types";
+import type { AlertDetail, Detector, InvestigationSummary, SeriesResponse } from "@/lib/types";
 
 import { PRESSURE_SERIES, duration, toPoints } from "../../machines/[id]/trends";
+import { Investigations } from "./investigations";
 import { Review } from "./review";
 
 export const metadata: Metadata = { title: "Alert" };
@@ -281,6 +282,14 @@ async function AlertView({ id }: { id: number }) {
     throw error;
   }
   const user = await getCurrentUser();
+  const investigations = await serverApi<InvestigationSummary[]>(`/investigations?alert_id=${alert.id}`).catch(
+    (error: unknown) => {
+      // The machine assignment can be removed between the two requests.
+      if (error instanceof NotFound) return [];
+      throw error;
+    },
+  );
+  const engineer = user.role === "engineer" || user.role === "admin";
 
   const start = new Date(Date.parse(alert.started_at) - HOUR).toISOString();
   const end = new Date(Date.parse(alert.ended_at) + HOUR).toISOString();
@@ -384,9 +393,18 @@ async function AlertView({ id }: { id: number }) {
         <OutsideEnvelope alert={alert} />
       </Section>
 
+      <Section
+        title="Investigations"
+        description="Evidence collected by code for this alert, with an explanation written by a local language model."
+      >
+        <div className="rounded-md border bg-background p-4">
+          <Investigations alertId={alert.id} investigations={investigations} canStart={engineer} />
+        </div>
+      </Section>
+
       <Section title="Review">
         <div className="rounded-md border bg-background p-4">
-          <Review alert={alert} canResolve={user.role === "engineer" || user.role === "admin"} />
+          <Review alert={alert} canResolve={engineer} />
         </div>
       </Section>
     </div>

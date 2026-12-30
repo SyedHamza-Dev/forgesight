@@ -75,6 +75,8 @@ The replayer has a separate service credential that can only publish events.
   audited as `investigation.start`.
 - `GET /investigations/{id}` is machine-scoped like alerts: an unknown investigation and one on
   another machine get the same 404, audited as `investigation.view` denied.
+  `GET /investigations?alert_id=` lists an alert's investigations only for an alert the caller
+  may see (otherwise 404, audited as `alert.view` denied).
 - Operators may open investigations of their machines, so the evidence package searches only
   documents for everyone: a restricted passage never reaches an operator through it.
 - The application role may insert and read investigations, not update or delete them, so a

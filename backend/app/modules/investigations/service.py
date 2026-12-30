@@ -59,6 +59,22 @@ def get(db: Session, actor: Actor, investigation_id: int) -> Investigation:
     return investigation
 
 
+def list_for_alert(
+    db: Session, actor: Actor, alert_id: int
+) -> list[tuple[Investigation, str, str]]:
+    """(investigation, explanation status, starter's name), newest first. Raises
+    alerts.NotFound for an alert the caller may not see."""
+    alert = alerts.get_alert(db, actor, alert_id)
+    rows = db.execute(
+        select(Investigation, Explanation.status, User.display_name)
+        .join(Explanation, Explanation.investigation_id == Investigation.id)
+        .join(User, User.id == Investigation.created_by)
+        .where(Investigation.alert_id == alert.id)
+        .order_by(Investigation.id.desc())
+    ).all()
+    return [tuple(row) for row in rows]
+
+
 def explanation_of(db: Session, investigation: Investigation) -> Explanation:
     return db.get(Explanation, investigation.id)
 

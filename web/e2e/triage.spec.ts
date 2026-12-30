@@ -119,3 +119,67 @@ test("alerts: the machine page shows them on a timeline", async ({ page }) => {
   await timeline.getByRole("link", { name: /Rule baseline: Alert \d+, resolved/ }).click();
   await expect(page.getByRole("heading", { name: "Rule baseline alert" })).toBeVisible();
 });
+
+test("investigations: an admin starts one from an alert and reads the checked explanation", async ({ page }) => {
+  await signIn(page, ADMIN.email, "/alerts");
+  await page.getByRole("link", { name: FIRST }).click();
+  const section = page.getByRole("region", { name: "Investigations" });
+  await expect(section.getByText("Nobody has investigated this alert yet.")).toBeVisible();
+  await section.getByRole("button", { name: "Start investigation" }).click();
+
+  await expect(page.getByRole("heading", { name: /^Investigation \d+$/ })).toBeVisible();
+  const facts = page.getByRole("region", { name: "Observed facts" });
+  const oil = facts.getByRole("listitem").filter({ hasText: "Highest oil temperature 150.0 °C" });
+  await expect(oil.getByText("Outside February")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Model estimate" }).getByText("Peak score", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Missing evidence" }).getByText(/No document passages are prepared/),
+  ).toBeVisible();
+
+  // The e2e server runs explanation jobs with a scripted model; the page refreshes until done.
+  const explanation = page.getByRole("region", { name: "Explanation" });
+  await expect(explanation.getByText("The alert's high windows are the starting point.")).toBeVisible({ timeout: 20_000 });
+  await expect(explanation.getByText("Generated, not verified")).toBeVisible();
+  await expect(explanation.getByText("1 sentence failed code's checks and is not shown.")).toBeVisible();
+  await expect(explanation.getByText("This sentence cites missing evidence.")).toHaveCount(0);
+  await expect(explanation.getByText(/Written by e2e-scripted-model/)).toBeVisible();
+
+  await explanation.getByRole("link", { name: "Evidence A1" }).click();
+  await expect(page).toHaveURL(/#evidence-A1$/);
+
+  await page.getByRole("link", { name: /^Rule baseline alert \d+$/ }).click();
+  const listed = page.getByRole("region", { name: "Investigations" });
+  await expect(listed.getByRole("link", { name: /^Investigation \d+$/ })).toBeVisible();
+  await expect(listed.getByText("Explained")).toBeVisible();
+});
+
+test("investigations: an operator opens one on an assigned machine but cannot start one", async ({ page, browser }) => {
+  await signIn(page, ADMIN.email, "/alerts");
+  await page.getByRole("link", { name: FIRST }).click();
+  await expect(page.getByRole("heading", { name: "Rule baseline alert" })).toBeVisible();
+  const alertId = page.url().split("/").pop();
+  const investigationPath = await page
+    .getByRole("region", { name: "Investigations" })
+    .getByRole("link", { name: /^Investigation \d+$/ })
+    .first()
+    .getAttribute("href");
+
+  const operator = await browser.newPage();
+  await signIn(operator, OPERATOR.email, investigationPath ?? "/");
+  await expect(operator.getByText("Investigation not found")).toBeVisible();
+
+  await setOperatorMachines(page, ["compressor-001"]);
+  try {
+    await operator.goto(investigationPath ?? "/");
+    await expect(operator.getByRole("heading", { name: /^Investigation \d+$/ })).toBeVisible();
+    await operator.goto(`/alerts/${alertId}`);
+    const section = operator.getByRole("region", { name: "Investigations" });
+    await expect(section.getByText("Engineers and admins start investigations.")).toBeVisible();
+    await expect(section.getByRole("button", { name: "Start investigation" })).toHaveCount(0);
+    // The API refuses an operator even without the button.
+    expect(await apiStatus(operator, "/investigations", "POST", { alert_id: Number(alertId) })).toBe(403);
+  } finally {
+    await setOperatorMachines(page, []);
+    await operator.close();
+  }
+});

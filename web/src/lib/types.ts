@@ -140,6 +140,67 @@ export type SearchAnswer = {
   passages: { document_id: string; title: string; label: string; section: string; text: string; score: number }[];
 };
 
+/** One piece of evidence; the ID is what an explanation cites (A1, F1, H1, Q1, P1, ...). */
+export type EvidenceItem = { id: string; text: string };
+
+/** Collected by code when the investigation started; it never changes. */
+export type EvidencePackage = {
+  alert: EvidenceItem;
+  facts: (EvidenceItem & { outside_february: boolean })[];
+  history: EvidenceItem[];
+  data_quality: (EvidenceItem & { problem: boolean })[];
+  passages: (EvidenceItem & {
+    passage_id: number;
+    document_id: string;
+    title: string;
+    label: string;
+    section: string;
+    score: number;
+  })[];
+  /** Null when search by meaning was unavailable. */
+  search: { model: string; threshold: number; questions: string[] } | null;
+  missing: string[];
+  /** IDs code marked as important: the alert, and facts or data problems it flagged. */
+  required: string[];
+};
+
+export type ExplanationStatus = "pending" | "running" | "done" | "failed";
+export type ExplainedItem = { text: string; evidence: string[] };
+
+/** Written by a language model; only the sentences that passed code's checks. */
+export type Explanation = {
+  status: ExplanationStatus;
+  model: string | null;
+  prompt_version: string | null;
+  finished_at: string | null;
+  summary: ExplainedItem[];
+  hypotheses: ExplainedItem[];
+  checks: ExplainedItem[];
+  missing: ExplainedItem[];
+  /** Sentences that failed a check and are not shown. */
+  dropped: number;
+  failure: string | null;
+};
+
+/** As returned by GET /investigations/{id}. */
+export type Investigation = {
+  id: number;
+  alert_id: number;
+  machine_id: string;
+  created_at: string;
+  created_by: string;
+  package: EvidencePackage;
+  explanation: Explanation;
+};
+
+/** As returned by GET /investigations?alert_id=. */
+export type InvestigationSummary = {
+  id: number;
+  created_at: string;
+  created_by: string;
+  explanation_status: ExplanationStatus;
+};
+
 export const ROLES =["operator", "engineer", "admin"] as const satisfies readonly Role[];
 
 export const SESSION_COOKIE = "forgesight_session";

@@ -516,3 +516,33 @@ def test_the_worker_thread_survives_an_error(db, engines, run, caplog):
         stop.set()
         thread.join(timeout=5)
     assert "Explanation job failed" in caplog.text
+
+
+def test_an_alert_lists_its_investigations_newest_first(db, run):
+    alert_id = add_alert(db, run)
+    client, _ = assigned(db, "engineer")
+    first = start(client, alert_id).json()["id"]
+    second = start(client, alert_id).json()["id"]
+
+    listed = client.get("/investigations", params={"alert_id": alert_id}).json()
+
+    assert [(i["id"], i["created_by"], i["explanation_status"]) for i in listed] == [
+        (second, "engineer", "pending"),
+        (first, "engineer", "pending"),
+    ]
+    stranger, _ = signed_in(db, "operator", "stranger")
+    response = stranger.get("/investigations", params={"alert_id": alert_id})
+    assert (response.status_code, response.json()["detail"]) == (404, "Alert not found.")
+    assert client.get("/investigations").status_code == 422
+
+
+def test_without_embedded_passages_the_package_says_so(db, run, monkeypatch):
+    monkeypatch.setitem(knowledge.THRESHOLDS, "other-embed", 0.3)
+    app.dependency_overrides[knowledge_api.get_embedder] = lambda: FakeEmbedder("other-embed")
+    alert_id = add_alert(db, run)
+    client, _ = assigned(db, "engineer")
+
+    package = start(client, alert_id).json()["package"]
+
+    assert (package["passages"], package["search"]) == ([], None)
+    assert collector.NOT_EMBEDDED in package["missing"]

@@ -44,6 +44,7 @@ QUESTIONS = {
 }
 GENERAL_QUESTION = "What should be checked after a compressor alert?"
 SEARCH_UNAVAILABLE = "Search by meaning was unavailable, so no document passages were collected."
+NOT_EMBEDDED = "No document passages are prepared for search by meaning, so none were collected."
 
 
 class Item(BaseModel):
@@ -288,6 +289,9 @@ def _passages(
         ]
     except EmbeddingUnavailable:
         missing.append(SEARCH_UNAVAILABLE)
+        return [], None
+    if not any(found):  # search returns nothing only when no readable passage is embedded
+        missing.append(NOT_EMBEDDED)
         return [], None
     hits: list[Hit] = []
     for rank in range(PASSAGES_PER_QUESTION):
