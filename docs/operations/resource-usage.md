@@ -98,6 +98,31 @@ reports 390 MB for the model). Ollama unloads the model after 5 idle minutes, so
 searches it costs about 50 MB. Postgres and the WSL machine are smaller than in M3 because no
 replay was running.
 
+## M5 (2026-12-30)
+
+Same machine. The new part is the language model that writes explanations (`llama3.2:3b` through
+Ollama, 4,096-token context). Read at 17:53 while it wrote an answer to a prompt about as long as
+an evidence package. The laptop ran on battery with other applications open.
+
+| Part | Working set | Private |
+|---|---|---|
+| Ollama: model runner (`llama3.2:3b` loaded) | 2,467 MB | 2,566 MB |
+| Ollama: tray app and server | 53 MB | 129 MB |
+| Postgres container (`docker stats`, limit 512 MB) | 153 MB | |
+| WSL virtual machine (`vmmemWSL`, includes Postgres) | 497 MB | 1,526 MB |
+| Docker Desktop processes | about 320 MB | |
+| Web: `next dev` (4 Node processes), idle | 36 MB (trimmed) | 864 MB |
+| **Free memory of the machine** | **2,565 MB before, 434 MB while writing** | |
+
+**Not measured: the API and the worker.** That day Windows Smart App Control started to block the
+database driver on this laptop, so neither could run. In M4 they held 92 MB and 63 MB (private).
+The worker now also runs explanation jobs in a second thread; what that adds is unknown.
+
+The model is the largest part by far and leaves the laptop nearly full while it writes, so only
+one explanation runs at a time. Ollama unloads it after 10 idle minutes. Without Ollama the rest
+works, and an investigation shows its evidence alone. ADR-0013 measured 3.1 GB working set for the
+same model at the end of twelve cases, so plan for about 3 GB.
+
 ## How to measure
 
 ```powershell
@@ -112,7 +137,7 @@ For the backend and web servers, add up the working sets of the process tree tha
 
 - `next dev` is the largest part. A production build (`npm run build`, `npm start`) uses less,
   but it is not the daily workflow.
-- M5 adds an optional local LLM through Ollama. It will be the largest part by far, which is
-  why it stays optional (Compose profile).
+- Ollama runs directly on Windows, not in Docker: a container would put the model's memory into
+  the WSL machine and need a second download, for no gain on this laptop.
 - Old replay runs stay in the database and Postgres caches them. Deleting runs that are no
   longer needed would shrink the WSL machine's memory.
