@@ -110,7 +110,8 @@ def serve(owner_url: str, app_url: str) -> None:
         kwargs={"idle_seconds": 0.5},
         daemon=True,
     ).start()
-    uvicorn.run("app.main:app", host="127.0.0.1", port=PORT)
+    # Inside a container the port must be reachable from outside it (web/e2e/backend.ts).
+    uvicorn.run("app.main:app", host=os.environ.get("E2E_HOST", "127.0.0.1"), port=PORT)
 
 
 def replay(app_url: str) -> None:

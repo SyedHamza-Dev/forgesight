@@ -68,6 +68,20 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
+  docker:
+    name: Whole app in Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env
+      - run: docker compose --profile app up -d --build --wait --wait-timeout 180
+      - name: The web app reaches the API, and the API the database
+        run: curl --fail --silent http://localhost:3000/api/health | grep '"database":"ok"'
+      - run: docker compose exec -T api python -m app.cli import-documents
+      - if: failure()
+        run: docker compose --profile app logs
+
   e2e:
     name: Browser tests (Playwright)
     runs-on: ubuntu-latest

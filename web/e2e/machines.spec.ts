@@ -1,7 +1,6 @@
-import { execFileSync } from "node:child_process";
-
 import { expect, test } from "@playwright/test";
 
+import { e2eServer } from "./backend";
 import { ADMIN, OPERATOR, signIn } from "./helpers";
 
 const MACHINE = "Air compressor (MetroPT-3)";
@@ -31,10 +30,7 @@ test("machines: an operator sees only assigned machines", async ({ page }) => {
 
 test("machines: after a replay, latest values, signals and attribution show", async ({ page }) => {
   // Sends 30 events through the ingest API and runs one worker batch (backend/scripts/e2e_server.py).
-  execFileSync("uv", ["run", "python", "scripts/e2e_server.py", "replay"], {
-    cwd: "../backend",
-    stdio: "inherit",
-  });
+  e2eServer("replay");
   await signIn(page, ADMIN.email);
   await expect(page.getByText("Receiving")).toBeVisible();
   await page.getByRole("link", { name: /Air compressor/ }).click();

@@ -114,14 +114,30 @@ an evidence package. The laptop ran on battery with other applications open.
 | Web: `next dev` (4 Node processes), idle | 36 MB (trimmed) | 864 MB |
 | **Free memory of the machine** | **2,565 MB before, 434 MB while writing** | |
 
-**Not measured: the API and the worker.** That day Windows Smart App Control started to block the
-database driver on this laptop, so neither could run. In M4 they held 92 MB and 63 MB (private).
-The worker now also runs explanation jobs in a second thread; what that adds is unknown.
+The API and the worker are missing here: that day Windows Smart App Control started to block the
+database driver on this laptop, so neither could run outside Docker. See the next section.
 
 The model is the largest part by far and leaves the laptop nearly full while it writes, so only
 one explanation runs at a time. Ollama unloads it after 10 idle minutes. Without Ollama the rest
 works, and an investigation shows its evidence alone. ADR-0013 measured 3.1 GB working set for the
 same model at the end of twelve cases, so plan for about 3 GB.
+
+## The whole app in Docker (2026-12-30)
+
+Production builds, started with `docker compose --profile app up`, the database from M3 (3.5 million
+readings), all parts idle. One reading of `docker stats`; each container is limited to 512 MB.
+
+| Container | Memory |
+|---|---|
+| Web (standalone Next.js server) | 41 MB |
+| API | 72 MB |
+| Worker, detectors loaded, explanation thread idle | 54 MB |
+| Postgres | 335 MB |
+| **Total** | **about 500 MB** |
+
+This replaces `next dev` (864 MB private) with 41 MB. The WSL machine itself was at 2.7 GB just after
+the images were built; Linux keeps file caches there and gives them back slowly, so this is not
+what the app needs. Images: backend 363 MB, web 299 MB, tests 458 MB.
 
 ## How to measure
 
@@ -135,8 +151,7 @@ For the backend and web servers, add up the working sets of the process tree tha
 
 ## Notes
 
-- `next dev` is the largest part. A production build (`npm run build`, `npm start`) uses less,
-  but it is not the daily workflow.
+- `next dev` is the largest part outside Docker. Run it only while changing the web app.
 - Ollama runs directly on Windows, not in Docker: a container would put the model's memory into
   the WSL machine and need a second download, for no gain on this laptop.
 - Old replay runs stay in the database and Postgres caches them. Deleting runs that are no

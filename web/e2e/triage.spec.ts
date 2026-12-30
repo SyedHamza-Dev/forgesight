@@ -1,7 +1,6 @@
-import { execFileSync } from "node:child_process";
-
 import { type Page, expect, test } from "@playwright/test";
 
+import { e2eServer } from "./backend";
 import { ADMIN, OPERATOR, apiCall, apiStatus, signIn } from "./helpers";
 
 // Files run in name order, so this one runs after machines.spec.ts, whose first test needs a
@@ -20,7 +19,7 @@ async function setOperatorMachines(page: Page, machineIds: string[]) {
 
 test("alerts: the detectors raise alerts from stored readings", async ({ page }) => {
   // Stores two hours of readings with two hot-oil stretches and runs the real detectors on them.
-  execFileSync("uv", ["run", "python", "scripts/e2e_server.py", "alerts"], { cwd: "../backend", stdio: "inherit" });
+  e2eServer("alerts");
   await signIn(page, ADMIN.email, "/alerts");
 
   await expect(page.getByRole("heading", { name: "Alerts" })).toBeVisible();

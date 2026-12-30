@@ -32,7 +32,8 @@ it controls equipment. The goal is still to build it the way a real internal too
 2. Web server and API (FastAPI). `/api/*` is forwarded unchanged; the API checks every request
    itself and does not trust the web server's decisions.
 3. API and Postgres. The API connects as `forgesight_app`, a restricted role. Migrations use the
-   owner role, which the running API never has.
+   owner role. In Docker only the `migrate` container gets the owner's password; run directly, the
+   API reads the same `.env` file that holds it, but never uses it.
 4. Command line (`app.cli create-admin`, `create-ingest-key`, `revoke-ingest-key`): needs shell
    access to the machine and the `.env` file.
 5. Replayer and ingest API (M2). `POST /ingest/events` accepts only a service key with the ingest
@@ -57,6 +58,9 @@ it controls equipment. The goal is still to build it the way a real internal too
    gets text back. That text is untrusted: code checks its form, its citations and its wording
    before it is stored for display, and the web app shows it as plain text. The model has no tools,
    no database access and no way to start anything.
+
+Containers (2026-12-30): the API, worker and web app run as users without root rights, and every
+port is published on `127.0.0.1` only. Images are named by tag, not pinned by digest.
 
 ## STRIDE
 

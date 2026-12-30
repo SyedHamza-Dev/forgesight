@@ -1,0 +1,105 @@
+# From the repository root (reads .env there):
+#   docker compose up -d --wait                          only the database
+#   docker compose --profile app up -d --build --wait    the whole app, on http://localhost:3000
+#   docker compose run --rm --build tests                backend tests
+# Ollama is not here: it stays on the host and is optional (docs/operations/resource-usage.md).
+name: forgesight
+
+# The API and the worker get the restricted database account only, never the owner's.
+x-backend: &backend
+  build: ./backend
+  image: forgesight-backend
+  environment: &backend-environment
+    DATABASE_URL: ${DATABASE_URL:?set in .env}
+    DATABASE_HOST: db # .env names 127.0.0.1, which is right outside Docker only
+    OLLAMA_URL: http://host.docker.internal:11434
+    EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
+    LLM_MODEL: ${LLM_MODEL:-llama3.2:3b}
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  mem_limit: 512m
+  init: true
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Creates or updates the tables, then ends. The only app service with the owner account.
+  migrate:
+    <<: *backend
+    profiles: [app]
+    environment:
+      <<: *backend-environment
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?set in .env}
+    command: python -m alembic upgrade head
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    profiles: [app]
+    command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    <<: *backend
+    profiles: [app]
+    command: python -m app.worker
+    # An explanation in progress may finish; one that is cut off is taken again later.
+    stop_grace_period: 30s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    profiles: [app]
+    build: ./web
+    image: forgesight-web
+    environment:
+      BACKEND_URL: http://api:8000
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    mem_limit: 512m
+    init: true
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/login"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      api: { condition: service_healthy }
+
+  tests:
+    <<: *backend
+    profiles: [tests]
+    build: { context: ./backend, target: tests }
+    image: forgesight-backend-tests
+    environment:
+      <<: *backend-environment
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?set in .env}
+    command: python -m pytest -q -p no:cacheprovider
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  db-data:

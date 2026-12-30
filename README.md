@@ -38,73 +38,77 @@ August 2020, readings about every 10 seconds. Limits that matter for any claim m
 signal's meaning is unconfirmed, and the current levels in the data description do not match the
 data. Details: [exploration report](docs/data/exploration-report.md).
 
-## Run locally
-Needs Git, Docker Desktop, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself) and
-Node.js 22 or later. About 2 GB of RAM while everything runs, most of it Docker and Postgres.
-Ollama adds about 340 MB for document search and about 3 GB while an explanation is written
-([measurements](docs/operations/resource-usage.md)).
+## Run it
+Needs Git and Docker Desktop. The app takes about 500 MB of RAM besides Docker itself.
 
 ```bash
-cp .env.example .env        # PowerShell: Copy-Item .env.example .env; then replace both placeholder passwords
-docker compose --env-file .env -f infra/docker/compose.yaml up -d --wait
-cd backend
-uv sync
-uv run python -m alembic upgrade head       # create tables and the application role
-uv run python -m app.cli create-admin       # prompts for email, name and password
-uv run python -m app.cli import-documents   # the demonstration documents in knowledge/demo/
-uv run python -m uvicorn app.main:app --port 8000 --reload   # http://127.0.0.1:8000/docs
+cp .env.example .env     # PowerShell: Copy-Item .env.example .env; then replace both placeholder passwords
+docker compose --profile app up -d --build --wait             # database, tables, API, worker, web app
+docker compose exec api python -m app.cli create-admin        # prompts for email, name and password
+docker compose exec api python -m app.cli import-documents    # the demonstration documents
 ```
 
-Optional: install [Ollama](https://ollama.com) (free, runs locally) and pull two models.
+Open http://localhost:3000 and sign in. The first build takes a few minutes. After changing code,
+run the `up` line again. `docker compose --profile app stop` stops everything and keeps the data.
+
+**Optional, the language models.** Install [Ollama](https://ollama.com) (free, runs on your own
+machine, outside Docker) and pull two models:
 
 ```bash
 ollama pull nomic-embed-text   # 274 MB, document search by meaning; then run import-documents again
-ollama pull llama3.2:3b        # 2 GB, explanations of investigations
+ollama pull llama3.2:3b        # 2 GB, explanations; about 3 GB of RAM while one is written
 ```
 
 Without them, document search uses keywords only
 ([ADR-0012](docs/decisions/ADR-0012-embeddings-ollama-plain-vectors.md)) and an investigation
 shows its evidence without an explanation
-([ADR-0013](docs/decisions/ADR-0013-local-language-model.md)).
+([ADR-0013](docs/decisions/ADR-0013-local-language-model.md)). On Linux, Ollama must listen on an
+address Docker can reach (`OLLAMA_HOST`); with Docker Desktop on Windows it works as installed.
 
-Web app (a second terminal):
+**Replay the dataset.** Download it once with `experiments/download_metropt3.py`
+([experiments/README.md](experiments/README.md)), then create an ingest key. The key is shown once;
+keep it out of shell history files and the repository.
 
 ```bash
-cd web
-npm install
-npm run dev        # http://localhost:3000, sign in with the admin created above
+docker compose exec api python -m app.cli create-ingest-key replayer
+$env:FORGESIGHT_INGEST_KEY = "fs_ingest_..."          # PowerShell; bash: export FORGESIGHT_INGEST_KEY=...
+docker compose --profile app run --rm -v "./data:/srv/data:ro" -e FORGESIGHT_INGEST_KEY api python -m app.replayer --api-url http://api:8000 --backfill
 ```
 
-The web app sends `/api/*` requests to the backend at `BACKEND_URL` (default
-`http://127.0.0.1:8000`). For a production build, set `BACKEND_URL` for both `npm run build`
-and `npm start`: the build bakes the proxy target in, and the server reads it for session checks.
+`--backfill` sends the whole dataset as fast as possible; `--speed 60` instead sends one dataset
+minute per real second. Each run gets a new `replay_run_id`. `--from` and `--to` choose dates
+(default: February to August 2020). The alert pages show the newest run. A lost or exposed key is
+revoked with `app.cli revoke-ingest-key replayer`; a revoked name stays on record for the audit log,
+so create the new key under a new name (for example `replayer-2`).
+
+## Develop
+To change code with instant reload, run only the database in Docker and the rest directly. Needs
+[uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself) and Node.js 22 or later. Stop the
+containers first (`docker compose --profile app stop`): both ways use ports 8000 and 3000.
+
+```bash
+docker compose up -d --wait                                  # the database only
+cd backend
+uv sync
+uv run python -m alembic upgrade head
+uv run python -m uvicorn app.main:app --port 8000 --reload   # http://127.0.0.1:8000/docs
+uv run python -m app.worker                                  # a second terminal
+cd web && npm install && npm run dev                         # a third one: http://localhost:3000
+```
+
+The worker moves events accepted by `POST /ingest/events` into stored readings, scores each
+completed 5-minute window, keeps the alerts
+([ADR-0011](docs/decisions/ADR-0011-model-files-and-inference.md)) and writes the explanations of
+investigations, one at a time. `/health` shows the detection mode. The web app sends `/api/*` to
+`BACKEND_URL` (default `http://127.0.0.1:8000`), which `npm run build` writes into the build.
 `/design` shows the design system in development only.
 
-Telemetry worker (a third terminal, from `backend/`). It moves events accepted by
-`POST /ingest/events` into stored readings, scores each completed 5-minute window with the
-detectors in `backend/models/detectors-v1/` and keeps the alerts ([ADR-0011](docs/decisions/ADR-0011-model-files-and-inference.md)).
-It also writes the explanations of investigations, one at a time, a minute or two each on a CPU.
-`/health` shows the detection mode. Ctrl+C finishes the current batch and stops:
+Checks without any Python on the machine, from the repository root:
 
 ```bash
-uv run python -m app.worker
+docker compose run --rm --build tests                                                    # pytest
+docker compose run --rm tests sh -c "ruff check --no-cache . && ruff format --check --no-cache ."
 ```
-
-Replay the dataset (from `backend/`, with the API and the worker running). Download it first with
-`experiments/download_metropt3.py` ([experiments/README.md](experiments/README.md)). The replayer
-needs an ingest key, shown once when created; keep it out of shell history files and the repository:
-
-```bash
-uv run python -m app.cli create-ingest-key replayer   # prints the key once
-$env:FORGESIGHT_INGEST_KEY = "fs_ingest_..."          # PowerShell; bash: export FORGESIGHT_INGEST_KEY=...
-uv run python -m app.replayer --backfill              # the whole dataset, as fast as possible
-uv run python -m app.replayer --speed 60              # or one dataset minute per real second
-```
-
-Each run gets a new `replay_run_id`. `--from` and `--to` choose dates (default: the whole dataset,
-February to August 2020). The alert pages show the newest run. A lost or exposed key is revoked
-with `uv run python -m app.cli revoke-ingest-key replayer`; a revoked name stays on record for the
-audit log, so create the new key under a new name (for example `replayer-2`).
 
 Checks (from `backend/`):
 
@@ -126,7 +130,8 @@ npm run test:e2e   # browser tests; needs the database container, uv, and ports 
 
 The browser tests start their own API (on a throwaway `forgesight_e2e` database, removed
 afterwards) and their own web build, so they do not touch your development data. Locally they use
-the installed Microsoft Edge; elsewhere run `npx playwright install chromium` once.
+the installed Microsoft Edge; elsewhere run `npx playwright install chromium` once. With
+`FORGESIGHT_E2E_DOCKER=1` set, their API runs in Docker instead of through uv.
 
 GitHub Actions runs all of these checks on every push and pull request
 ([workflow](.github/workflows/ci.yml)).
@@ -137,12 +142,12 @@ GitHub Actions runs all of these checks on every push and pull request
   `uv run python -m pytest`, `uv run python -m uvicorn ...`, never `uv run pytest`.
 - **"no pq wrapper available ... An Application Control policy has blocked this file"** (Windows):
   Smart App Control blocks the database driver's own files, which can start on a day when nothing
-  changed. Running it as a module does not help.
+  changed. Running it as a module does not help; run the app and its tests in Docker (see Run it).
 - **Port already in use**: something else listens on 5432, 8000, 3000 (or 3001 and 8001 for the
   browser tests). Find it with `Get-NetTCPConnection -LocalPort 8000` (PowerShell) and stop it,
   or use another port.
-- **Health check says `"database": "unavailable"`**: start Docker Desktop, then run the
-  `docker compose ... up -d --wait` line again.
+- **Health check says `"database": "unavailable"`**: start Docker Desktop, then run
+  `docker compose up -d --wait` again.
 - **"The ForgeSight API is not responding"** in the web app: the backend is not running on
   `BACKEND_URL`.
 - **Signed out after a while**: sessions end after 30 minutes without use or 8 hours in total.

@@ -1,11 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { E2E_PORT, IN_DOCKER, SERVE } from "./e2e/backend";
+
 const WEB_PORT = 3001;
-const API_PORT = 8001;
 
 /**
  * Browser tests against the real API and a throwaway database (forgesight_e2e).
- * Needs the Postgres container running and uv on the PATH. Ports 3001 and 8001 must be free.
+ * Needs the Postgres container running, and uv on the PATH or FORGESIGHT_E2E_DOCKER=1
+ * (e2e/backend.ts). Ports 3001 and 8001 must be free.
  */
 export default defineConfig({
   testDir: "./e2e",
@@ -23,16 +25,15 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "uv run python scripts/e2e_server.py serve",
-      cwd: "../backend",
-      url: `http://127.0.0.1:${API_PORT}/health`,
+      ...SERVE,
+      url: `http://127.0.0.1:${E2E_PORT}/health`,
       reuseExistingServer: false,
-      timeout: 120_000,
+      timeout: IN_DOCKER ? 300_000 : 120_000, // Docker may build the image first
     },
     {
       command: `npm run build && npm run start -- -p ${WEB_PORT}`,
       url: `http://localhost:${WEB_PORT}/login`,
-      env: { BACKEND_URL: `http://127.0.0.1:${API_PORT}`, NEXT_DIST_DIR: ".next-e2e" },
+      env: { BACKEND_URL: `http://127.0.0.1:${E2E_PORT}`, NEXT_DIST_DIR: ".next-e2e" },
       reuseExistingServer: false,
       timeout: 300_000,
     },

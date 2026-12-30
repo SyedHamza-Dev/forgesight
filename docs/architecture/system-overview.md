@@ -28,7 +28,7 @@ backend/{app/modules, app/worker, app/mcp, migrations, tests}
 web/
 replayer/
 experiments/
-infra/docker/
+compose.yaml   (database, migrations, API, worker, web; Ollama stays outside)
 docs/
 data/          (git-ignored)
 ```
