@@ -12,11 +12,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # Credentials for the throwaway database inside the CI runner only.
-  MIGRATION_DATABASE_URL: postgresql+psycopg://forgesight:ci-owner-password@127.0.0.1:5432/forgesight
-  DATABASE_URL: postgresql+psycopg://forgesight_app:ci-app-password@127.0.0.1:5432/forgesight
-
 jobs:
   backend:
     name: Backend (ruff, pytest)
@@ -33,6 +28,11 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U forgesight -d forgesight"
           --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      # Credentials for the throwaway database inside the CI runner only. Not set for the whole
+      # workflow: they would win over .env in the Docker job.
+      MIGRATION_DATABASE_URL: postgresql+psycopg://forgesight:ci-owner-password@127.0.0.1:5432/forgesight
+      DATABASE_URL: postgresql+psycopg://forgesight_app:ci-app-password@127.0.0.1:5432/forgesight
     defaults:
       run:
         working-directory: backend
@@ -98,6 +98,8 @@ jobs:
           --health-cmd "pg_isready -U forgesight -d forgesight"
           --health-interval 5s --health-timeout 3s --health-retries 10
     env:
+      MIGRATION_DATABASE_URL: postgresql+psycopg://forgesight:ci-owner-password@127.0.0.1:5432/forgesight
+      DATABASE_URL: postgresql+psycopg://forgesight_app:ci-app-password@127.0.0.1:5432/forgesight
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v7
