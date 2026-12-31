@@ -13,8 +13,8 @@ behaves differently, gathers the evidence and suggests what to check. A person m
 | **Evaluation** | Rules written first, test data opened once, a comparison with chance, weak results reported too |
 | **Built with** | Python, scikit-learn, pandas, FastAPI, Postgres, Next.js, Ollama, Docker, GitHub Actions |
 
-> A personal portfolio project. It replays a public historical dataset. It is **not** connected to real
-> equipment and cannot control anything.
+> It replays a public historical dataset. It is **not** connected to real equipment and cannot control
+> anything.
 
 ![Overview page: the compressor keeps pumping while the pressure in the air tank does not rise, and an alert is active](docs/images/overview.png)
 
