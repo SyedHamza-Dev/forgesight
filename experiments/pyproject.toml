@@ -19,3 +19,7 @@ select = ["E", "F", "I", "B", "UP"]
 dev = [
     "ruff>=0.17.8",
 ]
+notebook = [
+    "ipykernel",
+    "nbclient",
+]

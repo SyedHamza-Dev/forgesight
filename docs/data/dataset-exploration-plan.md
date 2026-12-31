@@ -51,6 +51,9 @@ The page numbers both of the first two rows "#1".
 - 2026-12-31 (M8): alerts of 8, 15 and 17 July and 17 August 2020 and their readings viewed to design
   the alert and investigation pages. For display only: no detector, threshold, prompt or evidence for the language
   model changed. The ten-minute limit for `silence_before` was chosen on February and March.
+- 2026-12-31 (M9): `experiments/story.ipynb` compares the window features of 15 July 2020, 14:30 to
+  19:00 (the fourth reported leak) with February's, and draws the frozen test results. For display
+  only: nothing on the test period was scored, chosen or tuned.
 
 ## Questions to answer
 Questions 1 to 4 are answered in `exploration-report.md`. Questions 5 and 6 wait for M3.

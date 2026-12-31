@@ -38,6 +38,16 @@ docker run --rm -v "${PWD}:/repo" forgesight-experiments python train_detectors.
   the figures in `docs/ml/figures/` and one chart per episode in `output/review/` (not committed).
   It does not change any frozen result. Slow: about 10 minutes.
 
+## The story in one notebook
+[`story.ipynb`](story.ipynb) tells the data and the results from beginning to end, with its figures
+saved inside, so it can be read on GitHub without running anything. It repeats no experiment: the test
+results come from `docs/ml/evaluation-results.json`. To run it again (PowerShell, after the download
+and the image build above):
+
+```powershell
+docker run --rm -v "${PWD}:/repo" forgesight-experiments sh -c "uv sync --frozen --no-dev --group notebook --no-install-project && jupyter execute --inplace story.ipynb"
+```
+
 Window features and alert rules are imported from `backend/app/modules/detection/`, the code the
 backend uses live.
 
