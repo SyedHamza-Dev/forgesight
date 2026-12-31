@@ -16,9 +16,7 @@ behaves differently, gathers the evidence and suggests what to check. A person m
 > It replays a public historical dataset. It is **not** connected to real equipment and cannot control
 > anything.
 
-[![The app during the leak of 15 July 2020: the compressor stops resting and an alert appears](docs/images/demo.webp)](docs/demo.mp4)
-
-**[Watch the demo](docs/demo.mp4)** (84 seconds, captions, no sound)
+https://github.com/user-attachments/assets/70f00cd1-b600-4419-9086-658c3e229f00
 
 ## What it does
 **1. It notices.** Two detectors compare every five minutes with a normal February. Three unusual stretches in a row raise an alert, in plain words.
