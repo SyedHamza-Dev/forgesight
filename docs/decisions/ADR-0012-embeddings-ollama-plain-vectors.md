@@ -30,7 +30,7 @@ already planned as the optional local LLM runtime (M5), must stay optional
   reports 389 MB for the loaded model, which it unloads after 5 idle minutes.
 - With 30 passages, a full scan in Python takes well under a millisecond. pgvector would add an
   extension and a different database image for no measurable gain at this size, which
-  `CLAUDE.md` rules out ("no technology added only to look impressive").
+  the project rules out ("no technology added only to look impressive").
 
 **Consequences.**
 - Search needs Ollama only to embed the question. When it is down, keyword search is used and
