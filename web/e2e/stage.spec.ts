@@ -16,13 +16,17 @@ const overviewStage = (page: Page) => page.getByRole("region", { name: "Air comp
 const timeOf = (stage: Locator) => stage.getByRole("slider", { name: "Time in the replay" });
 const playButton = (stage: Locator) => stage.getByRole("button", { name: /^(Play|Pause|Continue) the/ });
 
-/** Running animations in the pictures of the page. */
+/**
+ * Running animations in the pictures of the page. With reduced motion each one lasts a millisecond
+ * (globals.css): nobody sees that, but a slow machine can be caught in the middle of it.
+ */
 const moving = (page: Page) =>
   page.evaluate(
     () =>
       document
         .getAnimations()
-        .filter((a) => a.playState === "running" && (a.effect as KeyframeEffect).target?.closest("svg")).length,
+        .filter((a) => a.playState === "running" && (a.effect as KeyframeEffect).target?.closest("svg"))
+        .filter((a) => Number(a.effect?.getComputedTiming().duration) > 1).length,
   );
 
 /** The page has asked again and received readings it did not have. */
