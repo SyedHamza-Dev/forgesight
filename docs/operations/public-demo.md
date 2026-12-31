@@ -1,4 +1,5 @@
 # The public demonstration
+https://forgesight-two.vercel.app, online since 2026-12-31.
 
 What runs where, and why it can only be looked at: [ADR-0016](../decisions/ADR-0016-public-demo.md).
 

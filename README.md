@@ -13,6 +13,9 @@ behaves differently, gathers the evidence and suggests what to check. A person m
 | **Evaluation** | Rules written first, test data opened once, a comparison with chance, weak results reported too |
 | **Built with** | Python, scikit-learn, pandas, FastAPI, Postgres, Next.js, Ollama, Docker, GitHub Actions |
 
+**[Open the live demo](https://forgesight-two.vercel.app)**: no account needed, look but not change. The free server sleeps when nobody
+visits, so the first click can take about a minute.
+
 > It replays a public historical dataset. It is **not** connected to real equipment and cannot control
 > anything.
 
