@@ -145,14 +145,16 @@ export function useReplay(
   const restIndex = rest === undefined ? last : indexAt(rest);
   const index = atRest && !following ? restIndex : indexAt(moment);
 
-  function moveTo(t: number) {
+  function moveTo(t: number, within = frames) {
     clock.current.t = t;
     clock.current.waited = 0;
     setMoment(t);
-    if (follow) setHeld(frames);
+    setHeld(follow ? within : null);
   }
 
   function release() {
+    // The way to the newest reading starts here, also when nothing arrived in the meantime.
+    clock.current.newest = 0;
     setMode("rest");
     setHeld(null);
   }
@@ -215,7 +217,10 @@ export function useReplay(
         setMode("paused");
         return;
       }
-      moveTo(atRest || index === last ? frames[0].t : frames[index].t);
+      const now = frames[index].t;
+      const over = atRest || now >= current[current.length - 1].t;
+      // On to the newest reading, with those that arrived in the meantime.
+      moveTo(over ? current[0].t : now, current);
       setMode("playing");
     },
     seek(t) {
@@ -295,6 +300,8 @@ export function StageView({
   note?: string;
 }) {
   const { frames, index, atRest, following, playing, toggle, seek, release } = replay;
+  const live = receiving && atRest;
+  const press = playing ? "Pause the replay" : receiving ? "Continue the replay" : playLabel;
   const frame = frames[index];
   const activity = activityOf(frame);
   const trend = tankTrend(frames, index);
@@ -332,7 +339,7 @@ export function StageView({
               tankLow: hot.tank,
               trend,
             }}
-            moving={playing || (receiving && atRest)}
+            moving={playing || live}
             highlight={part}
           />
           {(Object.keys(PARTS) as Part[]).map((name) => {
@@ -379,14 +386,22 @@ export function StageView({
       </div>
 
       <div className="mt-4 flex items-center gap-4">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={playing ? "Pause the replay" : playLabel}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-stage-foreground text-stage transition-transform duration-150 outline-none hover:scale-105 focus-visible:ring-3 focus-visible:ring-air/70 active:scale-95"
-        >
-          {playing ? <Pause className="size-4.5 fill-current" aria-hidden /> : <Play className="ml-0.5 size-4.5 fill-current" aria-hidden />}
-        </button>
+        {live ? (
+          // What arrives cannot be stopped, so there is no button: only the dot of "Receiving readings".
+          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full ring-1 ring-stage-line">
+            <span className="size-2.5 animate-beat rounded-full bg-ok text-ok" />
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={press}
+            title={press}
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-stage-foreground text-stage transition-transform duration-150 outline-none hover:scale-105 focus-visible:ring-3 focus-visible:ring-air/70 active:scale-95"
+          >
+            {playing ? <Pause className="size-4.5 fill-current" aria-hidden /> : <Play className="ml-0.5 size-4.5 fill-current" aria-hidden />}
+          </button>
+        )}
         <div className="w-19 shrink-0">
           <p className="display numeric text-xl leading-6 font-semibold">{formatClock(frame.t)}</p>
           <p className="numeric text-xs text-stage-muted">{formatDay(frame.t)}</p>
