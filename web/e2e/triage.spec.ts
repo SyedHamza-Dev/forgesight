@@ -195,34 +195,46 @@ test("investigations: an admin starts one from an alert and reads the checked ex
   await expect(page.getByRole("heading", { level: 1, name: QUESTION })).toBeVisible();
   await expect(page.getByText(/^Investigation \d+, started by Ayesha Admin/)).toBeVisible();
 
-  // The evidence is there at once: one short line each, the full text a click away.
-  const evidence = page.getByRole("region", { name: "Evidence" });
-  const facts = evidence.getByRole("region", { name: "Observed facts" });
-  const oil = facts.getByRole("listitem").filter({ hasText: "Highest oil temperature 150.0 °C" }).first();
-  await expect(oil.getByText("High", { exact: true })).toBeVisible();
-  await expect(oil.getByText(/in February the hottest reading/)).toBeHidden();
-  await oil.locator("summary").click();
-  await expect(oil.getByText(/in February the hottest reading/)).toBeVisible();
-  await expect(evidence.getByRole("region", { name: "Model estimate" }).getByText(/^Rule baseline: peak score/)).toBeVisible();
-  await expect(
-    evidence.getByRole("region", { name: "Missing evidence" }).getByText(/No document passages are prepared/),
-  ).toBeVisible();
+  // An earlier test resolved the alert: what a person found answers the question.
+  const answer = page.getByRole("region", { name: "Answer" });
+  await expect(answer.getByRole("heading", { name: "No fault found" })).toBeVisible();
+  await expect(answer.getByText(/^Answered by Ayesha Admin/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Resolve the alert" })).toHaveCount(0);
+
+  // What was measured is there at once, and so is what could not be collected.
+  const happened = page.getByRole("region", { name: "What happened" });
+  await expect(happened.getByRole("img", { name: /The alert lasts from 00:15 to 00:35\.$/ })).toBeVisible();
+  await expect(happened.getByText("150.0 °C")).toBeVisible();
+  await expect(happened.getByText("High", { exact: true })).toHaveCount(1);
+  await expect(happened.getByText(/No document passages are prepared/)).toBeVisible();
+  await expect(happened.getByText(/before the alert\.$/)).toHaveCount(0);
 
   // The e2e server runs explanation jobs with a scripted model; the page refreshes until done.
   const explanation = page.getByRole("region", { name: "Explanation" });
   await expect(explanation.getByRole("heading", { name: "Written by AI, not verified" })).toBeVisible({ timeout: 20_000 });
   await expect(explanation.getByText("Ideas to look into, not confirmed faults")).toBeVisible();
-  await expect(explanation.getByText("The high readings may come from the test data.")).toBeVisible();
-  await expect(explanation.getByText(/1 sentence failed and is not shown\./)).toBeVisible();
-  await expect(explanation.getByText("This sentence cites missing evidence.")).toHaveCount(0);
-  await expect(explanation.getByText(/Written by e2e-scripted-model/)).toBeVisible();
-  await explanation.getByText("How the AI sums up the evidence").click();
-  await expect(explanation.getByText("The alert's high windows are the starting point.")).toBeVisible();
+  await expect(explanation.getByText("The AI gave no check that rests on a document.")).toBeVisible();
+  // What a reason rests on opens under it.
+  const source = explanation.getByText(/^Highest oil temperature 150\.0 °C; in February the hottest reading/);
+  await expect(source).toBeHidden();
+  await explanation.getByText("The high readings may come from the test data", { exact: true }).click();
+  await expect(source).toBeVisible();
 
-  // A citation leads to its evidence and opens it.
-  await explanation.getByRole("link", { name: "Evidence A1" }).click();
-  await expect(page).toHaveURL(/#evidence-A1$/);
-  await expect(evidence.getByText(/^Alert from the rule baseline/)).toBeVisible();
+  // All the rest is folded away, not left out.
+  const evidence = page.getByRole("region", { name: "All the evidence" });
+  await expect(evidence.getByRole("region", { name: "Observed facts" })).toBeHidden();
+  await evidence.getByText("All the evidence").click();
+  await expect(evidence.getByRole("region", { name: "Observed facts" }).getByText(/^Motor running/)).toBeVisible();
+  await expect(evidence.getByRole("region", { name: "Model estimate" }).getByText(/Peak score .+, threshold/)).toBeVisible();
+  await expect(
+    evidence.getByRole("region", { name: "Missing evidence" }).getByText(/No document passages are prepared/),
+  ).toBeVisible();
+  const how = page.getByRole("region", { name: "How the AI got there" });
+  await how.getByText("How the AI got there").click();
+  await expect(how.getByText("The alert's high windows are the starting point.")).toBeVisible();
+  await expect(how.getByText(/1 sentence failed and is not shown\./)).toBeVisible();
+  await expect(how.getByText(/Written by e2e-scripted-model/)).toBeVisible();
+  await expect(page.getByText("This sentence cites missing evidence.")).toHaveCount(0);
 
   await page.getByRole("link", { name: "Alert, 2 Feb 2020, 00:15" }).click();
   const listed = page.getByRole("region", { name: "Investigations" }).getByRole("link", { name: /^Investigation \d+/ });
@@ -320,4 +332,36 @@ test("tickets: an operator reads those of assigned machines but cannot change th
     await setOperatorMachines(page, []);
     await operator.close();
   }
+});
+
+test("investigations: a reason is short, and leads to the passage it rests on", async ({ page }) => {
+  e2eServer("explained");
+  await signIn(page, ADMIN.email, "/alerts");
+  await openAlert(page, SECOND);
+  await page.getByRole("link", { name: "Open investigation" }).click();
+
+  await expect(page.getByText("No readings for 30 min before the alert.")).toBeVisible();
+  const explanation = page.getByRole("region", { name: "Explanation" });
+  // A list of causes in one sentence reads as a list.
+  await expect(explanation.getByText("Dirty or blocked oil cooler", { exact: true })).toBeVisible();
+  await expect(explanation.getByText("Check the oil cooler for blockages or dirt.")).toBeVisible();
+  await expect(explanation.getByText(/does not mention it: highest oil temperature 150\.0 °C\.$/)).toBeVisible();
+
+  // The AI's whole sentence, then its sources by name, then the passage itself. With the keyboard too.
+  const whole = explanation.getByText(/possibly due to a leak or valve fault/);
+  await expect(whole).toBeHidden();
+  const reason = explanation.locator("summary").filter({ hasText: "Leak or valve fault" });
+  await reason.press("Enter");
+  await expect(whole).toBeVisible();
+  const passage = explanation.getByText(/None of these signs proves a leak on its own/).first();
+  await expect(passage).toBeHidden();
+  await explanation.locator("summary").filter({ hasText: "Finding an air leak" }).first().click();
+  await expect(passage).toBeVisible();
+  await explanation.getByRole("link", { name: "Open the document" }).first().click();
+  await expect(page).toHaveURL(/\/knowledge\/DOC-02#section-signs-in-the-data$/);
+
+  // The question is still open, so the page says where its answer belongs.
+  await page.goBack();
+  await page.getByRole("link", { name: "Resolve the alert" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: HEADLINE })).toBeVisible();
 });

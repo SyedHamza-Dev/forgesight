@@ -22,7 +22,7 @@ export const SERVE = IN_DOCKER
   : { command: `uv run ${SCRIPT.join(" ")} serve`, cwd: path.join(ROOT, "backend") };
 
 /** Runs one action of backend/scripts/e2e_server.py while it serves. */
-export function e2eServer(action: "replay" | "arrive" | "quiet" | "alerts" | "leak" | "drop", ...values: number[]) {
+export function e2eServer(action: "replay" | "arrive" | "quiet" | "alerts" | "explained" | "leak" | "drop", ...values: number[]) {
   const script = [...SCRIPT, action, ...values.map(String)];
   if (IN_DOCKER) execFileSync("docker", ["exec", CONTAINER, ...script], { stdio: "inherit" });
   else execFileSync("uv", ["run", ...script], { cwd: path.join(ROOT, "backend"), stdio: "inherit" });

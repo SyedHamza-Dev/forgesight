@@ -15,6 +15,7 @@ from app.modules.detection import model
 from app.modules.detection.models import WindowScore
 from app.modules.telemetry.models import Reading
 from app.modules.telemetry.queries import MEASUREMENTS, SIGNALS
+from tests.test_machines import T0 as READINGS_T0
 from tests.test_machines import add_readings
 from tests.users import signed_in
 
@@ -233,6 +234,29 @@ def test_detail_has_plain_facts_measured_over_the_alert(db, run):
     }
     # 25% under load and 71.9 °C are above February's limits, and 7.5 bar is below.
     assert client.get(f"/alerts/{alert_id}").json()["unusual"] == ["load", "oil", "tank"]
+
+
+@pytest.mark.parametrize(
+    ("minutes", "silence"),
+    [
+        ([-400, -340, 2, 4], (-340, 2)),  # off for hours, on again two minutes into the alert
+        ([-400, -350, -30, -25, -20, -15, -10, -5, 0], (-350, -30)),  # it ended half an hour before
+        ([-200, *range(-65, 20, 5)], None),  # it ended more than an hour before
+        ([*range(-69, 0, 9), 3], None),  # nine minutes are no silence
+        ([2, 4, 6], None),  # the run starts here: nobody knows what was before
+        ([*range(-60, 5, 5), 18], None),  # a gap during the alert is not one before it
+    ],
+)
+def test_detail_says_when_no_readings_came_before_the_alert(db, minutes, silence):
+    run = uuid.uuid4()
+    add_readings(db, run, [(T0 - READINGS_T0).total_seconds() + 60 * m for m in minutes])
+    alert_id = add_alert(db, run)  # 22:00 to 22:20
+    client, _ = assigned(db, "operator")
+
+    found = client.get(f"/alerts/{alert_id}").json()["facts"]["silence_before"]
+
+    times = found and tuple(datetime.fromisoformat(found[end]) for end in ("start", "end"))
+    assert times == (silence and tuple(T0 + timedelta(minutes=m) for m in silence))
 
 
 def add_window(db, run, minutes, features):

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
+import { framesFrom } from "@/components/machine/frames";
 import { PageHeader } from "@/components/page-header";
 import { PageContainer } from "@/components/shell/page-container";
 import { EmptyState } from "@/components/states";
@@ -11,16 +12,21 @@ import { TicketStatusBadge } from "@/components/ticket-marks";
 import { When, formatClock, formatDay } from "@/components/timestamp";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { alertHeadline, measured } from "@/lib/alerts";
+import { alertHeadline } from "@/lib/alerts";
 import { NotFound, getCurrentUser, serverApi } from "@/lib/server/session";
-import type { AlertDetail, Investigation, TicketSummary } from "@/lib/types";
+import type { AlertDetail, Investigation, SeriesResponse, TicketSummary } from "@/lib/types";
 
-import { Board } from "./board";
+import { Answer } from "./answer";
 import { CreateTicket } from "./create-ticket";
+import { AllEvidence, HowItGotHere } from "./details";
+import { Ideas } from "./ideas";
+import { WhatHappened } from "./measured";
 
 export const metadata: Metadata = { title: "Investigation" };
 
 const REFRESH_SECONDS = 5;
+const HOUR = 3600_000;
+const READING_BUCKETS = 240;
 
 function InvestigationNotFound() {
   return (
@@ -34,6 +40,12 @@ function InvestigationNotFound() {
   );
 }
 
+/** The machine assignment can be removed between two requests. */
+function unlessGone(error: unknown): null {
+  if (error instanceof NotFound) return null;
+  throw error;
+}
+
 async function InvestigationView({ id }: { id: number }) {
   let investigation: Investigation;
   try {
@@ -45,18 +57,27 @@ async function InvestigationView({ id }: { id: number }) {
   const [user, tickets, alert] = await Promise.all([
     getCurrentUser(),
     serverApi<TicketSummary[]>(`/tickets?investigation_id=${id}`),
-    serverApi<AlertDetail>(`/alerts/${investigation.alert_id}`).catch((error: unknown) => {
-      // The machine assignment can be removed between the two requests.
-      if (error instanceof NotFound) return null;
-      throw error;
-    }),
+    serverApi<AlertDetail>(`/alerts/${investigation.alert_id}`).catch(unlessGone),
   ]);
+  const start = alert ? Date.parse(alert.started_at) - HOUR : 0;
+  const end = alert ? Date.parse(alert.ended_at) + HOUR : 0;
+  const series = alert
+    ? await serverApi<SeriesResponse | null>(
+        `/machines/${encodeURIComponent(alert.machine_id)}/series?${new URLSearchParams({
+          start: new Date(start).toISOString(),
+          end: new Date(end).toISOString(),
+          buckets: String(READING_BUCKETS),
+          run: alert.replay_run_id,
+        })}`,
+      ).catch(unlessGone)
+    : null;
   const { package: evidence, explanation } = investigation;
   const waiting = explanation.status === "pending" || explanation.status === "running";
   const ticket = tickets[0];
+  const engineer = user.role !== "operator";
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       {waiting ? <AutoRefresh seconds={REFRESH_SECONDS} /> : null}
       <PageHeader
         back={{
@@ -77,33 +98,53 @@ async function InvestigationView({ id }: { id: number }) {
                 <TicketStatusBadge status={ticket.status} />
               </Link>
             </Button>
-          ) : user.role !== "operator" ? (
+          ) : engineer ? (
             <CreateTicket investigationId={investigation.id} />
           ) : null
         }
       />
-      <Board
-        explanation={explanation}
-        evidence={evidence}
-        gauges={alert?.facts ? measured(alert.facts) : []}
-        modelVersion={alert?.model_version ?? null}
-      />
+      {alert ? <Answer review={alert.review} /> : null}
+      {alert ? (
+        <WhatHappened
+          alert={alert}
+          frames={series ? framesFrom(series) : []}
+          start={start}
+          end={end}
+          missing={evidence.missing}
+        />
+      ) : null}
+      <Ideas explanation={explanation} evidence={evidence} />
+      {engineer && !waiting && alert && alert.status !== "resolved" ? (
+        <p className="text-meta text-muted-foreground">
+          Found the reason?{" "}
+          <Link
+            href={`/alerts/${alert.id}`}
+            className="font-medium text-brand-text underline-offset-2 hover:underline focus-visible:underline"
+          >
+            Resolve the alert
+          </Link>{" "}
+          with a note. It then stands at the top of this page, as the answer.
+        </p>
+      ) : null}
+      <AllEvidence evidence={evidence} modelVersion={alert?.model_version ?? null} />
+      {explanation.status === "done" ? <HowItGotHere explanation={explanation} /> : null}
     </div>
   );
 }
 
 function DetailSkeleton() {
   return (
-    <div className="space-y-7" aria-busy="true" aria-label="Loading investigation">
+    <div className="space-y-6" aria-busy="true" aria-label="Loading investigation">
       <div className="space-y-3">
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-8 w-[34rem] max-w-full" />
         <Skeleton className="h-4 w-72" />
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
-        <Skeleton className="h-96 rounded-xl" />
-        <Skeleton className="h-96 rounded-xl" />
+      <div className="panel grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="glass h-64 opacity-90" />
+        <div className="h-64" />
       </div>
+      <Skeleton className="h-72 rounded-xl" />
     </div>
   );
 }

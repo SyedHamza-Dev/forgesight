@@ -129,6 +129,8 @@ export type AlertDetail = AlertSummary & {
     motor_on_share: number;
     oil_max_c: number;
     reservoirs_min_bar: number;
+    /** The last ten minutes or more without readings that led up to the alert. */
+    silence_before: { start: string; end: string } | null;
     february: February | null;
   } | null;
 };

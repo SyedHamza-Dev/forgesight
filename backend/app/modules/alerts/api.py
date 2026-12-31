@@ -67,6 +67,11 @@ class PeakOut(BaseModel):
     outside_envelope: list[OutsideOut] | None
 
 
+class SilenceOut(BaseModel):
+    start: datetime
+    end: datetime
+
+
 class FactsOut(BaseModel):
     """Measured over the alert, from its first to its last high window."""
 
@@ -75,6 +80,8 @@ class FactsOut(BaseModel):
     motor_on_share: float
     oil_max_c: float
     reservoirs_min_bar: float
+    # Ten minutes or more without readings that led up to the alert, such as a machine that was off.
+    silence_before: SilenceOut | None
     # February's reference values from the model; null when they are unavailable.
     february: FebruaryOut | None
 

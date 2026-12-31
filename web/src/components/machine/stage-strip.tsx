@@ -4,6 +4,7 @@ import { formatClock } from "@/components/timestamp";
 import { cn } from "@/lib/utils";
 
 import type { Frame } from "./frames";
+import { StripDrawing, StripFill, StripGap, drawStrip, stripPlace } from "./strip-drawing";
 
 /** A moment worth a label on the strip and a sentence under the picture. */
 export type Chapter = {
@@ -22,16 +23,6 @@ export type Shade = { from: number; to: number | null; label: string };
 const HEIGHT = 44;
 /** In percent of the strip's width. */
 const MIN_LABEL_GAP = 9;
-
-/** Contiguous frames, so a gap in the data stays a gap in the line. */
-function runs(frames: Frame[]): Frame[][] {
-  const result: Frame[][] = [];
-  for (const frame of frames) {
-    if (frame.afterGap || result.length === 0) result.push([]);
-    result[result.length - 1].push(frame);
-  }
-  return result;
-}
 
 /**
  * The replay's timeline: tank pressure as a line, and under it a bar wherever the compressor
@@ -58,41 +49,11 @@ export function StageStrip({
   const end = frames[frames.length - 1].t;
   const at = (t: number) => ((t - start) / Math.max(end - start, 1)) * 100;
 
-  const { line, area, pumping, gaps, low, high } = useMemo(() => {
+  const { drawing, low, high } = useMemo(() => {
     const values = frames.map((f) => f.tankBar);
     const low = Math.min(...values) - 0.3;
     const high = Math.max(...values) + 0.3;
-    const x = (t: number) => (((t - start) / Math.max(end - start, 1)) * 1000).toFixed(1);
-    const y = (bar: number) => (HEIGHT - ((bar - low) / (high - low)) * HEIGHT).toFixed(1);
-    const lines = runs(frames).map((run) => run.map((f, i) => `${i ? "L" : "M"}${x(f.t)} ${y(f.tankBar)}`).join(""));
-    let bars = "";
-    for (const run of runs(frames)) {
-      let from: number | null = null;
-      run.forEach((frame, i) => {
-        const on = frame.load >= 0.5;
-        if (on && from === null) from = frame.t;
-        if (from !== null && (!on || i === run.length - 1)) {
-          bars += `M${x(from)} 50H${x(frame.t)}V56H${x(from)}Z`;
-          from = null;
-        }
-      });
-    }
-    // The line stops where nothing was recorded. Unmarked, that looks like a mistake.
-    const gaps = frames.flatMap((frame, i) => {
-      if (i === 0 || !frame.afterGap) return [];
-      const left = Number(x(frames[i - 1].t)) / 10;
-      return [{ key: frame.t, place: { left: `${left}%`, width: `${Number(x(frame.t)) / 10 - left}%` } }];
-    });
-    return {
-      low,
-      high,
-      gaps,
-      line: lines.join(""),
-      area: runs(frames)
-        .map((run, i) => `${lines[i]}L${x(run[run.length - 1].t)} ${HEIGHT}L${x(run[0].t)} ${HEIGHT}Z`)
-        .join(""),
-      pumping: bars,
-    };
+    return { low, high, drawing: drawStrip(frames, { start, end, low, high, height: HEIGHT }) };
   }, [frames, start, end]);
 
   /** One frame at a time: the browser's own steps are even in time, and frames are not. */
@@ -123,19 +84,13 @@ export function StageStrip({
 
   // Only the part of each period that the strip shows.
   const periods = shade.flatMap(({ from, to, label }) => {
-    const left = at(Math.max(start, from));
-    const right = at(Math.min(end, to ?? end));
-    return right > left ? [{ key: from, label, place: { left: `${left}%`, width: `${right - left}%` } }] : [];
+    const first = Math.max(start, from);
+    const last = Math.min(end, to ?? end);
+    return last > first ? [{ key: from, label, place: stripPlace(first, last, { start, end }) }] : [];
   });
 
   const now = at(current.t);
-  const chart = (
-    <svg viewBox="0 0 1000 56" preserveAspectRatio="none" className="absolute inset-0 size-full" fill="none">
-      <path d={area} fill={`url(#${id}fill)`} />
-      <path d={line} stroke="var(--air)" strokeWidth="1.75" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-      <path d={pumping} fill="var(--air)" fillOpacity="0.75" />
-    </svg>
-  );
+  const chart = <StripDrawing drawing={drawing} height={HEIGHT} fill={`${id}fill`} />;
 
   return (
     <div className="relative">
@@ -160,12 +115,7 @@ export function StageStrip({
         </ul>
       ) : null}
       <div className="relative h-14 rounded-md has-focus-visible:ring-3 has-focus-visible:ring-air/60">
-        <svg className="absolute size-0" aria-hidden>
-          <linearGradient id={`${id}fill`} x2="0" y2="1">
-            <stop offset="0" stopColor="var(--air)" stopOpacity="0.34" />
-            <stop offset="1" stopColor="var(--air)" stopOpacity="0" />
-          </linearGradient>
-        </svg>
+        <StripFill id={`${id}fill`} />
         {periods.map((period) => (
           <div
             key={period.key}
@@ -174,17 +124,8 @@ export function StageStrip({
             style={period.place}
           />
         ))}
-        {gaps.map((gap) => (
-          <div
-            key={gap.key}
-            aria-hidden
-            className="@container absolute inset-y-0 bg-[repeating-linear-gradient(135deg,var(--stage-line)_0_1px,transparent_1px_7px)]"
-            style={gap.place}
-          >
-            <span className="hidden h-full items-center justify-center @min-[6rem]:flex">
-              <span className="rounded-xs bg-stage px-1.5 text-[11px] leading-4 text-stage-muted">No readings</span>
-            </span>
-          </div>
+        {drawing.gaps.map(({ from, to }) => (
+          <StripGap key={to} place={stripPlace(from, to, { start, end })} />
         ))}
         <div aria-hidden className="absolute inset-0 opacity-35">
           {chart}

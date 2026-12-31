@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { type Measured, UNUSUAL, compare } from "@/lib/alerts";
 import { cn } from "@/lib/utils";
 
@@ -11,7 +12,7 @@ const place = (value: number, { max }: Measured) => `${Math.min(100, Math.max(0,
 export function RangeTrack({ measured, thin = false }: { measured: Measured; thin?: boolean }) {
   const { value, limit } = measured;
   return (
-    <div className={cn("relative rounded-full bg-muted", thin ? "h-1" : "h-2.5")} aria-hidden>
+    <div className={cn("relative rounded-full bg-muted", thin ? "h-1.5" : "h-2.5")} aria-hidden>
       <div
         className={cn("absolute inset-y-0 left-0 rounded-full", compare(measured).outside ? "bg-warning" : "bg-brand")}
         style={{ width: place(value, measured) }}
@@ -20,7 +21,7 @@ export function RangeTrack({ measured, thin = false }: { measured: Measured; thi
         <div
           className={cn(
             "absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground ring-card",
-            thin ? "h-2.5 w-0.5 ring-1" : "h-5 w-0.5 ring-2",
+            thin ? "h-3.5 w-0.5 ring-1" : "h-5 w-0.5 ring-2",
           )}
           style={{ left: place(limit.value, measured) }}
         />
@@ -57,6 +58,27 @@ export function RangeVerdict({ measured }: { measured: Measured }) {
       <span className={cn("font-medium", outside ? "text-warning-text" : "text-foreground")}>{text}</span>
       {limit ? `, usually ${measured.key === "tank" ? `${limit} or more` : `up to ${limit}`}` : null}
     </>
+  );
+}
+
+/** One measured value in two lines, where a whole gauge would be too much. Inside a <dl>. */
+export function RangeLine({ measured }: { measured: Measured }) {
+  const { outside, short } = compare(measured);
+  return (
+    <div className="space-y-2.5">
+      <div className="flex items-center gap-3">
+        <dt className="min-w-0 flex-1 text-meta text-muted-foreground">{measured.label}</dt>
+        <dd className="contents">
+          <span className="display numeric text-lg leading-6 font-semibold whitespace-nowrap">
+            {withUnit(measured.shown, measured.unit)}
+          </span>
+          <span className="flex w-14 justify-end">
+            <Badge variant={outside ? "warning" : "neutral"}>{short}</Badge>
+          </span>
+        </dd>
+      </div>
+      <RangeTrack measured={measured} thin />
+    </div>
   );
 }
 

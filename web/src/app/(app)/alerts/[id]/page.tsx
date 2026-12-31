@@ -67,7 +67,9 @@ function chaptersOf(alert: AlertDetail, frames: Frame[], february: February | nu
     chapters.push({ t: frames[0].t, label: "Before", text: "The hour before the alert." });
     chapters.push({ t: started, label: "Unusual", text: "The readings turn unusual.", focus });
   } else {
-    const text = "The readings start here, after a gap. They are unusual from the first minute.";
+    const silence = alert.facts?.silence_before;
+    const gap = silence ? `${formatDuration(silence.start, silence.end)} without any` : "a gap";
+    const text = `The readings start here, after ${gap}. They are unusual from the first minute.`;
     chapters.push({ t: frames[0].t, label: "Unusual", text, focus });
   }
   const raise = "Three unusual 5-minute windows in a row: ForgeSight raises the alert.";

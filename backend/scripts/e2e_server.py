@@ -7,6 +7,7 @@ From backend/:
                                                       # (third number: minutes missing before)
     uv run python scripts/e2e_server.py quiet   # as if nothing had arrived for an hour
     uv run python scripts/e2e_server.py alerts  # store readings with hot-oil stretches, score them
+    uv run python scripts/e2e_server.py explained  # an investigation with a real model's words
     uv run python scripts/e2e_server.py leak    # the demonstration's leak, stopped half-way
     uv run python scripts/e2e_server.py drop    # remove forgesight_e2e
 
@@ -20,6 +21,7 @@ import os
 import sys
 import threading
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -286,6 +288,113 @@ def alerts(app_url: str) -> None:
     engine.dispose()
 
 
+def explained(owner_url: str, app_url: str) -> None:
+    """Investigate the second alert of `alerts`, with document passages and with sentences the
+    real model wrote (docs/ml/investigation-dev.json, -test.json). The readings of the half hour
+    before the alert go, as if the machine had been off.
+
+    The scripted model cannot stand in here: without Ollama there are no passages to cite.
+    web/e2e/triage.spec.ts reads the page.
+    """
+    import app.modules.assets.models  # noqa: F401
+    from app.modules.alerts.models import Alert
+    from app.modules.identity.models import User
+    from app.modules.investigations import collector
+    from app.modules.investigations.models import Explanation, Investigation
+    from app.modules.knowledge.embeddings import EmbeddingUnavailable
+    from app.modules.knowledge.models import Document, Passage
+
+    class NoEmbedder:
+        model = "nomic-embed-text"
+
+        def documents(self, texts: Sequence[str]) -> list[list[float]]:
+            raise EmbeddingUnavailable("no Ollama in the browser tests")
+
+        def query(self, text: str) -> list[float]:
+            raise EmbeddingUnavailable("no Ollama in the browser tests")
+
+    began = datetime(2020, 2, 2, 1, 10, tzinfo=UTC)
+    engine = create_engine(_e2e(owner_url))
+    with engine.begin() as connection:
+        connection.execute(
+            text("DELETE FROM readings WHERE event_time >= :since AND event_time < :began"),
+            {"since": began - timedelta(minutes=30), "began": began},
+        )
+    engine.dispose()
+
+    found_in = (
+        ("DOC-02", "Signs in the data"),
+        ("DOC-03", "Possible causes of high oil temperature"),
+    )
+    engine = create_engine(_e2e(app_url))
+    with Session(engine) as db:
+        alert = db.scalars(
+            select(Alert).where(Alert.started_at == began, Alert.detector == "rule_baseline")
+        ).one()
+        package = collector.collect(db, alert, NoEmbedder())
+        package.missing = []
+        for i, (document_id, section) in enumerate(found_in, start=1):
+            passage, document = db.execute(
+                select(Passage, Document)
+                .join(Document, Document.id == Passage.document_id)
+                .where(Passage.document_id == document_id, Passage.section == section)
+            ).one()
+            package.passages.append(
+                collector.Source(
+                    id=f"P{i}",
+                    text=passage.text,
+                    passage_id=passage.id,
+                    document_id=document_id,
+                    title=document.title,
+                    label=document.label,
+                    section=section,
+                    score=0.8,
+                )
+            )
+        investigation = Investigation(
+            alert_id=alert.id,
+            machine_id=MACHINE,
+            created_by=db.scalars(select(User.id).where(User.role == "admin")).first(),
+            package=package.model_dump(),
+        )
+        db.add(investigation)
+        db.flush()
+        said = {
+            "summary": [("Alert from the rule baseline.", ["A1"])],
+            "hypotheses": [
+                (
+                    "Possible: The compressor is under load continuously, possibly due to a leak"
+                    " or valve fault.",
+                    ["P1"],
+                ),
+                (
+                    "Possible causes: air leak, dirty or blocked oil cooler, low oil level or old"
+                    " oil, hot day or poor airflow.",
+                    ["P1", "P2"],
+                ),
+            ],
+            "checks": [("Check the oil cooler for blockages or dirt.", ["P2"])],
+            "missing": [("The reason for the high oil temperature.", ["P2"])],
+        }
+        db.add(
+            Explanation(
+                investigation_id=investigation.id,
+                status="done",
+                attempts=1,
+                finished_at=datetime.now(UTC),
+                model="e2e-real-words",
+                prompt_version="v3",
+                result={
+                    part: [{"text": words, "evidence": ids} for words, ids in items]
+                    for part, items in said.items()
+                },
+                dropped=[],
+            )
+        )
+        db.commit()
+    engine.dispose()
+
+
 def leak(app_url: str) -> None:
     """Replay the demonstration's afternoon (15 July 2020, app/demo.py) at once, but only up to
     15:00, half an hour into the reported leak. web/e2e/widths.spec.ts looks at the pages then."""
@@ -322,6 +431,8 @@ def main() -> None:
         quiet(owner_url)
     elif action == "alerts":
         alerts(settings.database_url.get_secret_value())
+    elif action == "explained":
+        explained(owner_url, settings.database_url.get_secret_value())
     elif action == "leak":
         leak(settings.database_url.get_secret_value())
     elif action == "drop":

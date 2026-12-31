@@ -6,6 +6,7 @@ The caller commits.
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from itertools import pairwise
 from uuid import UUID
 
 from sqlalchemy import and_, case, func, select, tuple_
@@ -31,6 +32,7 @@ from app.modules.telemetry.models import Reading
 STATUSES = ("new", "acknowledged", "resolved")
 OUTCOMES = ("fault_found", "no_fault_found", "inconclusive")
 EVIDENCE_MARGIN = timedelta(hours=1)  # windows shown before the start and after the end
+SILENCE = timedelta(minutes=10)  # this long without a reading is worth saying
 MAX_EVIDENCE_WINDOWS = 2000
 
 
@@ -57,6 +59,14 @@ class Outside:
 
 
 @dataclass
+class Silence:
+    """A stretch without readings: from the last one before it to the first one after it."""
+
+    start: datetime
+    end: datetime
+
+
+@dataclass
 class Facts:
     """Plain measurements over the alert, from its first to its last high window."""
 
@@ -65,6 +75,7 @@ class Facts:
     motor_on_share: float  # share of readings with motor current at or above OFF_CURRENT_A
     oil_max_c: float
     reservoirs_min_bar: float
+    silence_before: Silence | None  # the last one that led up to the alert
     february: model.February | None  # None when the model's values are unavailable
 
 
@@ -275,8 +286,31 @@ def _facts(db: Session, alert: Alert, february: model.February | None) -> Facts 
         motor_on_share=float(motor_on),
         oil_max_c=oil_max,
         reservoirs_min_bar=reservoirs_min,
+        silence_before=_silence_before(db, alert),
         february=february,
     )
+
+
+def _silence_before(db: Session, alert: Alert) -> Silence | None:
+    """The last long stretch without readings that led up to the alert: it ended in the hour
+    before, or with the alert's first reading. The start of a run is none, because nothing is
+    known about the time before it."""
+
+    def of_run(column):
+        return select(column).where(
+            Reading.machine_id == alert.machine_id, Reading.replay_run_id == alert.replay_run_id
+        )
+
+    time = Reading.event_time
+    since = alert.started_at - EVIDENCE_MARGIN
+    times = [
+        db.scalar(of_run(func.max(time)).where(time < since)),
+        *db.scalars(of_run(time).where(time >= since, time < alert.started_at).order_by(time)),
+        db.scalar(of_run(func.min(time)).where(time >= alert.started_at, time < alert.ended_at)),
+    ]
+    steps = pairwise(t for t in times if t is not None)
+    found = [Silence(a, b) for a, b in steps if b - a >= SILENCE]
+    return found[-1] if found else None
 
 
 def user_names(db: Session, alert: Alert) -> dict[int, str]:

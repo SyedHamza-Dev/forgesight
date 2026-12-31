@@ -31,6 +31,8 @@ its parts are shown on `/design` (development only).
 ## Investigation workspace
 Three visually separate blocks: **observed facts** (readings, events), **model estimate**
 (score, threshold, version), **AI explanation** (labelled "Written by AI, not verified", each
-sentence with its citations). A missing-evidence list is always shown. "Create ticket" is a button a person presses.
+sentence with its sources by name, which open in place). The page starts with the answer so far and
+what was measured; the full evidence and the model's summary are folded. What could not be collected
+is always shown beside the measurements. "Create ticket" is a button a person presses.
 
 One compressor is real dataset equipment. No invented second machine is added to fill the machines page.

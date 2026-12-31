@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 
-import type { AlertSummary, TicketSummary } from "../src/lib/types";
+import type { AlertSummary, InvestigationSummary, TicketSummary } from "../src/lib/types";
 import { e2eServer } from "./backend";
 import { ADMIN, apiCall, signIn } from "./helpers";
 
@@ -54,9 +54,10 @@ function layoutProblems(): string[] {
   return [...problems];
 }
 
-async function check(page: Page, path: string) {
+async function check(page: Page, path: string, { unfold = false } = {}) {
   await page.goto(path);
   await page.getByRole("heading", { level: 1 }).waitFor();
+  if (unfold) await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     // Polled, because charts draw again after the size changed.
@@ -88,6 +89,11 @@ test("no page breaks on a phone, a tablet, a laptop or a large screen", async ({
   ]) {
     await check(page, path);
   }
+  // The one with document passages, and with everything opened.
+  const [other] = (await apiCall(page, "/alerts?status=acknowledged")).json as AlertSummary[];
+  const [explained] = (await apiCall(page, `/investigations?alert_id=${other.id}`)).json as InvestigationSummary[];
+  await check(page, `/investigations/${explained.id}`);
+  await check(page, `/investigations/${explained.id}`, { unfold: true });
 });
 
 test("no page breaks while a leak is under way", async ({ page }) => {
