@@ -48,6 +48,7 @@ class BucketOut(BaseModel):
     time: datetime
     count: int
     readings: dict[str, StatsOut] | None
+    signals: dict[str, float] | None  # share of the bucket's readings with the signal active
 
 
 class SeriesOut(BaseModel):
@@ -115,10 +116,24 @@ def _latest_out(reading: Reading) -> LatestOut:
 def latest(
     machine_id: MachineId, principal: CurrentPrincipal, request: Request, db: Database
 ) -> LatestOut | None:
-    """The newest reading of the latest replay run, or null before any data arrives."""
+    """The newest reading of the replay run to show, or null before any data arrives."""
     _require_machine(db, principal, request, machine_id)
     reading = queries.latest_reading(db, machine_id)
     return _latest_out(reading) if reading else None
+
+
+@router.get("/{machine_id}/readings")
+def readings(
+    machine_id: MachineId,
+    principal: CurrentPrincipal,
+    request: Request,
+    db: Database,
+    after: AwareDatetime,
+) -> list[LatestOut]:
+    """What arrived after a dataset time, oldest first: a page that follows the machine asks for
+    this every second. At most the newest 400, about an hour."""
+    _require_machine(db, principal, request, machine_id)
+    return [_latest_out(reading) for reading in queries.arrivals(db, machine_id, after)]
 
 
 @router.get("/{machine_id}/series")
@@ -131,10 +146,13 @@ def series(
     end: AwareDatetime | None = None,
     buckets: Annotated[int, Query(ge=10, le=1000)] = 300,
     hours: Annotated[int, Query(ge=1, le=MAX_SPAN.days * 24)] = 24,
+    run: UUID | None = None,
 ) -> SeriesOut | None:
-    """Min, max and average per time bucket, in dataset time; empty buckets mark gaps.
+    """Min, max and average per time bucket, in dataset time, and the share of each bucket a
+    signal was active; empty buckets mark gaps.
 
-    Without start and end: the last `hours` of the latest run. Null before any data arrives.
+    Without start and end: the last `hours`. Without a run: the replay run to show. Null when
+    there are no readings.
     """
     if start and end and end <= start:
         raise HTTPException(422, "end must be after start.")
@@ -150,5 +168,6 @@ def series(
         end=end,
         max_buckets=buckets,
         default_span=timedelta(hours=hours),
+        run_id=run,
     )
     return SeriesOut.model_validate(found, from_attributes=True) if found else None

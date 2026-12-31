@@ -302,7 +302,7 @@ def test_missing_evidence_is_listed(db, run):
     assert package["missing"] == [
         "No readings of the alert period are stored, so nothing was measured.",
         "Readings are missing for part of the alert period (Q1).",
-        "The alert comes from an earlier replay run; the evidence uses that run's readings only.",
+        "The alert comes from another replay run; the evidence uses that run's readings only.",
         collector.SEARCH_UNAVAILABLE,
     ]
 

@@ -82,7 +82,7 @@ def test_signed_out_request_is_refused(db, path):
     assert TestClient(app, base_url="https://testserver").get(path).status_code == 401
 
 
-@pytest.mark.parametrize("endpoint", ["latest", "series"])
+@pytest.mark.parametrize("endpoint", ["latest", "series", "readings?after=2020-01-01T00:00:00Z"])
 def test_unassigned_machine_looks_missing_and_is_audited(db, endpoint):
     add_readings(db, uuid.uuid4(), [0])
     client, user_id = signed_in(db, "engineer")
@@ -105,7 +105,7 @@ def test_before_any_data_latest_and_series_are_null_and_machine_is_stale(admin):
     assert (machine["last_received_at"], machine["stale"]) == (None, True)
 
 
-def test_latest_comes_from_the_most_recently_received_run(db, admin):
+def test_latest_comes_from_the_run_that_is_receiving_readings(db, admin):
     old_run, new_run = uuid.uuid4(), uuid.uuid4()
     add_readings(db, old_run, [0, 10, 500], received=ago(hours=1))
     add_readings(db, new_run, [0, 10, 20])
@@ -121,6 +121,50 @@ def test_latest_comes_from_the_most_recently_received_run(db, admin):
     assert body["stale"] is False
     machine = next(m for m in admin.get("/machines").json() if m["id"] == MACHINE)
     assert machine["stale"] is False
+
+
+def test_without_arrivals_the_run_that_reaches_furthest_is_shown(db, admin):
+    first, whole, demo = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    add_readings(db, first, [0, 500], received=ago(hours=3))
+    add_readings(db, whole, [0, 500], received=ago(hours=2))
+    add_readings(db, demo, [0, 20], received=ago(minutes=10))
+
+    # Of two that reach equally far, the one received later.
+    for path in ("latest", "series"):
+        body = admin.get(f"/machines/{MACHINE}/{path}").json()
+        assert body["replay_run_id"] == str(whole), path
+
+
+def test_arrivals_are_what_came_after_a_time_oldest_first(db, admin):
+    add_readings(db, uuid.uuid4(), [0, 10, 20, 30, 40], received=ago(hours=1))
+    run = uuid.uuid4()
+    add_readings(db, run, [20, 0, 10, 30])
+
+    def after(seconds):
+        params = {"after": (T0 + timedelta(seconds=seconds)).isoformat()}
+        return admin.get(f"/machines/{MACHINE}/readings", params=params).json()
+
+    body = after(10)
+    assert [r["readings"]["tp2_bar"] for r in body] == [2.0, 3.0]
+    assert {r["replay_run_id"] for r in body} == {str(run)}
+    assert body[0]["signals"]["comp"] is True
+    assert after(30) == []
+
+
+def test_arrivals_are_limited_to_the_newest(db, admin):
+    add_readings(db, uuid.uuid4(), range(0, 5000, 10))
+
+    params = {"after": T0.isoformat()}
+    body = admin.get(f"/machines/{MACHINE}/readings", params=params).json()
+
+    assert len(body) == 400
+    assert body[-1]["readings"]["tp2_bar"] == 499.0
+
+
+def test_arrivals_before_any_data_and_without_a_time(admin):
+    path = f"/machines/{MACHINE}/readings"
+    assert admin.get(path, params={"after": T0.isoformat()}).json() == []
+    assert admin.get(path).status_code == 422
 
 
 def test_data_is_stale_when_nothing_arrived_recently(db, admin):
@@ -146,7 +190,9 @@ def test_series_has_min_max_average_per_bucket_and_empty_buckets_for_gaps(db, ad
     first, gap, third = body["buckets"][:3]
     assert first["count"] == 3
     assert first["readings"]["tp2_bar"] == {"min": 0.0, "max": 2.0, "avg": 1.0}
-    assert (gap["count"], gap["readings"]) == (0, None)
+    # Active at 0 s and 20 s, not at 10 s.
+    assert first["signals"] == {name: pytest.approx(2 / 3) for name in SIGNALS}
+    assert (gap["count"], gap["readings"], gap["signals"]) == (0, None, None)
     assert datetime.fromisoformat(gap["time"]) == T0 + timedelta(seconds=30)
     assert third["readings"]["motor_current_a"] == {"min": 6.0, "max": 7.0, "avg": 6.5}
     assert all(b["readings"] is None for b in body["buckets"][3:])
@@ -166,6 +212,19 @@ def test_series_defaults_to_the_last_day_of_the_latest_run(db, admin):
     # Only the new run's last reading falls in the window.
     assert sum(b["count"] for b in body["buckets"]) == 1
     assert len(body["buckets"]) <= 301
+
+
+def test_series_of_a_run_that_is_not_the_one_shown(db, admin):
+    old_run = uuid.uuid4()
+    add_readings(db, old_run, [0, 10, 20], received=ago(hours=1))
+    add_readings(db, uuid.uuid4(), [0])
+    path = f"/machines/{MACHINE}/series"
+
+    body = admin.get(path, params={"run": str(old_run)}).json()
+
+    assert body["replay_run_id"] == str(old_run)
+    assert sum(b["count"] for b in body["buckets"]) == 3
+    assert admin.get(path, params={"run": str(uuid.uuid4())}).json() is None
 
 
 def test_series_without_a_range_covers_the_requested_hours(db, admin):

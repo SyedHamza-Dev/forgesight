@@ -92,11 +92,10 @@ def collect(db: Session, alert: Alert, embedder: Embedder) -> Package:
     missing: list[str] = []
     facts, topics = _facts(alert, alerts.evidence(db, alert), missing)
     quality = _data_quality(db, alert, missing)
-    latest = queries.last_received(db, alert.machine_id)
+    latest = queries.latest_reading(db, alert.machine_id)
     if latest is not None and latest.replay_run_id != alert.replay_run_id:
         missing.append(
-            "The alert comes from an earlier replay run; the evidence uses that run's"
-            " readings only."
+            "The alert comes from another replay run; the evidence uses that run's readings only."
         )
     passages, search = _passages(db, [QUESTIONS[t] for t in topics], embedder, missing)
     required = ["A1"]

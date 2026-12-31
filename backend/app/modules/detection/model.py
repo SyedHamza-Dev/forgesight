@@ -35,6 +35,16 @@ class ModelError(Exception):
 
 
 @dataclass(frozen=True)
+class February:
+    """Reference values from the training month, for showing a reading next to what is normal."""
+
+    load_share_median: float  # median share of an hour under load
+    load_share_high: float  # upper limit of an hour's share under load
+    oil_max_high_c: float  # upper limit of a window's highest oil temperature
+    reservoirs_min_low_bar: float  # lower limit of a window's lowest reservoir pressure
+
+
+@dataclass(frozen=True)
 class Detectors:
     version: str
     medians: Mapping[str, float]
@@ -45,6 +55,15 @@ class Detectors:
     @property
     def mode(self) -> str:
         return "rules_and_isolation_forest" if self.forest else "rules_only"
+
+    @property
+    def february(self) -> February:
+        return February(
+            load_share_median=self.medians["load_fraction_1h"],
+            load_share_high=self.limits["load_fraction_1h"].high,
+            oil_max_high_c=self.limits["oil_temperature_max"].high,
+            reservoirs_min_low_bar=self.limits["reservoirs_min"].low,
+        )
 
     def score(self, features: Mapping[str, float | None]) -> dict[str, float]:
         """Scores of one observed window, per detector."""

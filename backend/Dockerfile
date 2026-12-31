@@ -16,6 +16,7 @@ COPY app app
 COPY migrations migrations
 COPY models models
 COPY knowledge knowledge
+COPY demo demo
 COPY investigations investigations
 RUN useradd --system --no-create-home forgesight
 

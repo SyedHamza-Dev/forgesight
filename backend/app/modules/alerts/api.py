@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from app.modules.alerts import service
 from app.modules.alerts.models import Alert
+from app.modules.detection.api import FebruaryOut
 from app.modules.identity.api import CurrentPrincipal, Database
 
 router = APIRouter(prefix="/alerts", tags=["alerts"])
@@ -33,6 +34,8 @@ class AlertOut(BaseModel):
     active: bool  # not cleared yet
     peak_score: float
     status: Status
+    # What was outside February's range; null when the model's limits are unavailable.
+    unusual: list[Literal["load", "oil", "tank"]] | None
 
 
 class ReviewOut(BaseModel):
@@ -62,13 +65,6 @@ class PeakOut(BaseModel):
     features: dict[str, float | None]
     # Features outside February's normal envelope; null when the model's limits are unavailable.
     outside_envelope: list[OutsideOut] | None
-
-
-class FebruaryOut(BaseModel):
-    load_share_median: float
-    load_share_high: float
-    oil_max_high_c: float
-    reservoirs_min_low_bar: float
 
 
 class FactsOut(BaseModel):
@@ -101,7 +97,7 @@ def _actor(principal: CurrentPrincipal, request: Request) -> service.Actor:
     return service.Actor(principal.user, request.state.request_id)
 
 
-def _out(alert: Alert) -> AlertOut:
+def _out(alert: Alert, unusual: list[str] | None) -> AlertOut:
     return AlertOut(
         id=alert.id,
         machine_id=alert.machine_id,
@@ -116,6 +112,7 @@ def _out(alert: Alert) -> AlertOut:
         active=alert.cleared_at is None,
         peak_score=alert.peak_score,
         status=alert.status,
+        unusual=unusual,
     )
 
 
@@ -123,8 +120,17 @@ def _detail(db: Database, alert: Alert) -> AlertDetail:
     found = service.evidence(db, alert)
     names = service.user_names(db, alert)
     peak = found.peak
+    facts = found.facts
+    unusual = None
+    if facts and facts.february:
+        unusual = service.outside_february(
+            facts.february,
+            load_share=facts.load_share,
+            oil_max_c=facts.oil_max_c,
+            tank_min_bar=facts.reservoirs_min_bar,
+        )
     return AlertDetail(
-        **_out(alert).model_dump(),
+        **_out(alert, unusual).model_dump(),
         review=ReviewOut(
             acknowledged_at=alert.acknowledged_at,
             acknowledged_by=names.get(alert.acknowledged_by),
@@ -134,7 +140,7 @@ def _detail(db: Database, alert: Alert) -> AlertDetail:
             note=alert.resolution_note,
         ),
         thresholds=found.thresholds,
-        facts=FactsOut.model_validate(found.facts, from_attributes=True) if found.facts else None,
+        facts=FactsOut.model_validate(facts, from_attributes=True) if facts else None,
         windows=[
             WindowOut(
                 window_start=s.window_start, rule_score=s.rule_score, forest_score=s.forest_score
@@ -171,7 +177,7 @@ def list_alerts(
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     before_id: Annotated[int | None, Query(ge=1)] = None,
 ) -> list[AlertOut]:
-    """Newest first, from each machine's latest replay run. Page with before_id."""
+    """Newest first, from the replay run shown of each machine. Page with before_id."""
     try:
         alerts = service.list_alerts(
             db,
@@ -183,7 +189,8 @@ def list_alerts(
         )
     except service.NotFound:
         raise HTTPException(404, "Machine not found.") from None
-    return [_out(a) for a in alerts]
+    unusual = service.unusual(db, alerts)
+    return [_out(a, unusual.get(a.id)) for a in alerts]
 
 
 @router.get("/{alert_id}")

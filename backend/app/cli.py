@@ -4,20 +4,24 @@ python -m app.cli create-admin
 python -m app.cli create-ingest-key NAME
 python -m app.cli revoke-ingest-key NAME
 python -m app.cli import-documents [FOLDER]
+python -m app.cli demo [--api-url URL]
 """
 
 import argparse
 import getpass
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy.orm import Session
 
+from app import demo
 from app.db import get_engine
 from app.modules.identity import service as identity
 from app.modules.identity import service_credentials
 from app.modules.knowledge import importer
 from app.modules.knowledge.embeddings import EmbeddingUnavailable, OllamaEmbedder
+from app.replayer import HttpSender, ReplayError
 
 
 def create_admin() -> int:
@@ -92,6 +96,30 @@ def import_documents(folder: Path) -> int:
     return 0
 
 
+def play_demo(api_url: str) -> int:
+    """Replay a real leak with a key that lives only as long as the demonstration."""
+    name = f"demo-{datetime.now(UTC):%Y%m%d-%H%M%S}"
+    with Session(get_engine()) as db:
+        key = service_credentials.create(db, name=name, scope="ingest")
+        db.commit()
+    print("Open ForgeSight in a browser and watch the machine. Ctrl+C stops the demonstration.")
+    print("Historical readings of 15 July 2020, not live equipment. It takes under four minutes.")
+    try:
+        demo.play(HttpSender(api_url, key))
+    except ReplayError as error:
+        print(error, file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("Stopped. The readings already sent stay stored.")
+        return 130
+    finally:
+        with Session(get_engine()) as db:
+            service_credentials.revoke(db, name=name)
+            db.commit()
+    print("Done. Two minutes from now ForgeSight shows the longest replay again, if there is one.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -101,6 +129,9 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("import-documents", help="import Markdown documents").add_argument(
         "folder", nargs="?", type=Path, default=importer.DEMO_DIR
     )
+    commands.add_parser("demo", help="replay a real air leak while you watch").add_argument(
+        "--api-url", default="http://127.0.0.1:8000"
+    )
     args = parser.parse_args(argv)
 
     if args.command == "create-admin":
@@ -109,6 +140,8 @@ def main(argv: list[str] | None = None) -> int:
         return create_ingest_key(args.name)
     if args.command == "import-documents":
         return import_documents(args.folder)
+    if args.command == "demo":
+        return play_demo(args.api_url)
     return revoke_ingest_key(args.name)
 
 

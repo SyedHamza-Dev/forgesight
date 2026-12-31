@@ -3,7 +3,10 @@
 From backend/:
     uv run python scripts/e2e_server.py serve   # recreate forgesight_e2e, then serve on port 8001
     uv run python scripts/e2e_server.py replay  # send a short replay through the API and store it
+    uv run python scripts/e2e_server.py arrive 5 9.5  # the next 5 minutes of a run, up to 9.5 bar
+    uv run python scripts/e2e_server.py quiet   # as if nothing had arrived for an hour
     uv run python scripts/e2e_server.py alerts  # store readings with hot-oil stretches, score them
+    uv run python scripts/e2e_server.py leak    # the demonstration's leak, stopped half-way
     uv run python scripts/e2e_server.py drop    # remove forgesight_e2e
 
 Only the forgesight_e2e database is created or dropped; the development database is not touched.
@@ -15,6 +18,8 @@ import json
 import os
 import sys
 import threading
+import uuid
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -24,7 +29,7 @@ os.chdir(BACKEND)  # alembic.ini and its paths are relative to backend/
 import uvicorn  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
-from sqlalchemy import create_engine, text  # noqa: E402
+from sqlalchemy import create_engine, select, text  # noqa: E402
 from sqlalchemy.engine import make_url  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
@@ -39,6 +44,8 @@ USERS = [
     ("operator@example.com", "Omar Operator", "operator"),
     ("engineer@example.com", "Esha Engineer", "engineer"),
 ]
+MACHINE = "compressor-001"
+ARRIVING_RUN = uuid.UUID("a77171e5-0000-4000-8000-000000000001")  # the run `arrive` adds to
 
 
 class ScriptedExplainer:
@@ -114,17 +121,9 @@ def serve(owner_url: str, app_url: str) -> None:
     uvicorn.run("app.main:app", host=os.environ.get("E2E_HOST", "127.0.0.1"), port=PORT)
 
 
-def replay(app_url: str) -> None:
-    """Send 30 events, 10 s apart from 2020-02-01 00:00 UTC, then run one worker batch.
-
-    Generated here because CI has no copy of the dataset. web/e2e/machines.spec.ts checks the
-    values of the last event.
-    """
-    import uuid
-    from datetime import UTC, datetime, timedelta
-
+def _send(app_url: str, events: list) -> None:
+    """Send events through the ingest API, then store them as the worker does."""
     from app.modules.identity import service_credentials
-    from app.modules.telemetry.contract import TelemetryEvent
     from app.modules.telemetry.processing import process_batch
     from app.replayer import HttpSender, replay
 
@@ -132,42 +131,106 @@ def replay(app_url: str) -> None:
     with Session(engine) as db:
         key = service_credentials.create(db, name=f"e2e-{uuid.uuid4().hex[:8]}", scope="ingest")
         db.commit()
-    run_id = uuid.uuid4()
-    start = datetime(2020, 2, 1, tzinfo=UTC)
-    events = [
+    replay(events, HttpSender(f"http://127.0.0.1:{PORT}", key), speed=None)
+    with Session(engine) as db:
+        while process_batch(db).claimed:
+            db.commit()
+        db.commit()
+    engine.dispose()
+
+
+def _score(db: Session, run_id: uuid.UUID) -> None:
+    """Run the detectors on a replay run, as the worker does."""
+    from app.modules.detection import model
+    from app.modules.detection.pipeline import score_runs
+
+    detectors = model.load()
+    if detectors is None:
+        sys.exit("The detector files in backend/models/ could not be loaded.")
+    pending = {(MACHINE, run_id)}
+    while pending:
+        _, pending = score_runs(db, detectors, pending)
+        db.commit()
+
+
+def _made_up(run_id: uuid.UUID, start: datetime, tank: list[float], pumping: bool) -> list:
+    """One event for each tank pressure, 10 s apart."""
+    from app.modules.telemetry.contract import TelemetryEvent
+
+    return [
         TelemetryEvent(
             schema_version=1,
             event_id=uuid.uuid4(),
-            machine_id="compressor-001",
+            machine_id=MACHINE,
             source="replay:e2e",
             replay_run_id=run_id,
             event_time=start + timedelta(seconds=10 * i),
             readings={
-                "tp2_bar": 8.95,
-                "tp3_bar": 9.36,
+                "tp2_bar": 8.95 if pumping else 0.0,
+                "tp3_bar": bar,
                 "h1_bar": 9.34,
                 "dv_pressure_bar": -0.02,
-                "reservoirs_bar": 9.36,
-                "motor_current_a": 5.91 if i % 2 else 3.8,
+                "reservoirs_bar": bar,
+                "motor_current_a": (5.91 if i % 2 else 3.8) if pumping else 0.04,
                 "oil_temperature_c": 63.4,
             },
             signals={
-                "comp": False,
-                "dv_electric": True,
+                "comp": not pumping,
+                "dv_electric": pumping,
                 "towers": True,
-                "mpg": False,
+                "mpg": not pumping,
                 "lps": False,
                 "pressure_switch": True,
                 "oil_level": False,
                 "caudal_impulses": True,
             },
         )
-        for i in range(30)
+        for i, bar in enumerate(tank)
     ]
-    replay(events, HttpSender(f"http://127.0.0.1:{PORT}", key), speed=None)
+
+
+def replay(app_url: str) -> None:
+    """Send five minutes of pumping from 2020-02-01 00:00 UTC as a new replay run.
+    web/e2e/machines.spec.ts checks the values of the last event."""
+    start = datetime(2020, 2, 1, tzinfo=UTC)
+    _send(app_url, _made_up(uuid.uuid4(), start, tank=[9.36] * 30, pumping=True))
+
+
+def arrive(app_url: str, minutes: int, bar: float) -> None:
+    """Send the next `minutes` of one replay run, which starts at 2020-02-01 06:00 UTC with 8 bar.
+
+    The tank's pressure goes in a straight line to `bar`. The compressor pumps while it rises and
+    rests while it falls. web/e2e/stage.spec.ts watches the pages follow.
+    """
+    from app.modules.telemetry.models import Reading
+
+    engine = create_engine(_e2e(app_url))
     with Session(engine) as db:
-        process_batch(db)
-        db.commit()
+        before = db.scalars(
+            select(Reading)
+            .where(Reading.replay_run_id == ARRIVING_RUN)
+            .order_by(Reading.event_time.desc())
+            .limit(1)
+        ).first()
+        start = before.event_time if before else datetime(2020, 2, 1, 5, 59, 50, tzinfo=UTC)
+        was = before.reservoirs_bar if before else 8.0
+    engine.dispose()
+    count = minutes * 6
+    tank = [round(was + (bar - was) * (i + 1) / count, 3) for i in range(count)]
+    next_time = start + timedelta(seconds=10)
+    _send(app_url, _made_up(ARRIVING_RUN, next_time, tank=tank, pumping=bar > was))
+
+
+def quiet(owner_url: str) -> None:
+    """Let every stored reading have arrived an hour ago, so that no replay run is receiving any.
+
+    The pages look at the time of arrival to tell a machine that receives readings from one at
+    rest. Without this a test would have to wait two minutes for the second.
+    """
+    earlier = "UPDATE readings SET ingested_at = ingested_at - interval '1 hour'"
+    engine = create_engine(_e2e(owner_url))
+    with engine.begin() as connection:
+        connection.execute(text(earlier))
     engine.dispose()
 
 
@@ -179,13 +242,8 @@ def alerts(app_url: str) -> None:
     00:15 to 00:35 and from 01:10 to 01:30. The real detection code turns these into alerts;
     web/e2e/triage.spec.ts checks the rule baseline's two (raised 00:30 and 01:25).
     """
-    import uuid
-    from datetime import UTC, datetime, timedelta
-
     import app.modules.assets.models  # noqa: F401  (the readings' machines table)
     import app.modules.identity.models  # noqa: F401  (the alerts' users table)
-    from app.modules.detection import model
-    from app.modules.detection.pipeline import score_runs
     from app.modules.telemetry.models import Reading
 
     hot = ((15, 35), (70, 90))
@@ -197,7 +255,7 @@ def alerts(app_url: str) -> None:
             minute = second / 60
             db.add(
                 Reading(
-                    machine_id="compressor-001",
+                    machine_id=MACHINE,
                     replay_run_id=run_id,
                     event_time=start + timedelta(seconds=second),
                     event_id=uuid.uuid4(),
@@ -220,18 +278,30 @@ def alerts(app_url: str) -> None:
                 )
             )
         db.commit()
-        detectors = model.load()
-        if detectors is None:
-            sys.exit("The detector files in backend/models/ could not be loaded.")
-        pending = {("compressor-001", run_id)}
-        while pending:
-            _, pending = score_runs(db, detectors, pending)
-            db.commit()
+        _score(db, run_id)
+    engine.dispose()
+
+
+def leak(app_url: str) -> None:
+    """Replay the demonstration's afternoon (15 July 2020, app/demo.py) at once, but only up to
+    15:00, half an hour into the reported leak. web/e2e/widths.spec.ts looks at the pages then."""
+    from app import demo
+    from app.replayer import read_events
+
+    run_id = uuid.uuid4()
+    end = datetime(2020, 7, 15, 15, tzinfo=UTC)
+    events = read_events(
+        demo.EXCERPT, start=demo.PARTS[0].start, end=end, machine_id=MACHINE, run_id=run_id
+    )
+    _send(app_url, list(events))
+    engine = create_engine(_e2e(app_url))
+    with Session(engine) as db:
+        _score(db, run_id)
     engine.dispose()
 
 
 def main() -> None:
-    action = sys.argv[1] if len(sys.argv) > 1 else ""
+    action, *values = sys.argv[1:] or [""]
     settings = get_settings()
     if settings.migration_database_url is None:
         sys.exit("MIGRATION_DATABASE_URL is required (see .env.example).")
@@ -240,8 +310,14 @@ def main() -> None:
         serve(owner_url, settings.database_url.get_secret_value())
     elif action == "replay":
         replay(settings.database_url.get_secret_value())
+    elif action == "arrive" and len(values) == 2:
+        arrive(settings.database_url.get_secret_value(), int(values[0]), float(values[1]))
+    elif action == "quiet":
+        quiet(owner_url)
     elif action == "alerts":
         alerts(settings.database_url.get_secret_value())
+    elif action == "leak":
+        leak(settings.database_url.get_secret_value())
     elif action == "drop":
         _recreate(owner_url, create=False)
     else:

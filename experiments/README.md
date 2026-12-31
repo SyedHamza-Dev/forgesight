@@ -11,6 +11,8 @@ uv sync
 uv run python download_metropt3.py   # about 218 MB into ../data/raw/, checksum verified
 uv run python explore_metropt3.py    # prints the numbers in docs/data/exploration-report.md, writes its figures
 uv run python check_timestamps.py    # timestamp checks behind docs/ml/evaluation-protocol.md (no sensor values)
+uv run python export_login_excerpt.py  # the few hours of 15 July 2020 that the sign-in page replays (M8)
+uv run python export_demo_excerpt.py   # the same afternoon, every reading, for `app.cli demo` (M8)
 ```
 
 ## Detection experiments (run in Docker)
@@ -40,3 +42,6 @@ Window features and alert rules are imported from `backend/app/modules/detection
 backend uses live.
 
 The dataset is MetroPT-3 (Davari et al., 2021, UCI, CC BY 4.0). It is downloaded, never committed.
+The two exceptions are excerpts of one afternoon, 15 July 2020: averages for the sign-in page
+(`web/src/app/login/leak-excerpt.json`) and 2,772 unchanged rows for the demonstration
+(`backend/demo/leak-2020-07-15.csv`, credited in `backend/app/demo.py`).

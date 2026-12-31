@@ -231,6 +231,50 @@ def test_detail_has_plain_facts_measured_over_the_alert(db, run):
         "oil_max_high_c": DETECTORS.limits["oil_temperature_max"].high,
         "reservoirs_min_low_bar": DETECTORS.limits["reservoirs_min"].low,
     }
+    # 25% under load and 71.9 °C are above February's limits, and 7.5 bar is below.
+    assert client.get(f"/alerts/{alert_id}").json()["unusual"] == ["load", "oil", "tank"]
+
+
+def add_window(db, run, minutes, features):
+    """Scores of the window that starts `minutes` after T0."""
+    db.add(
+        WindowScore(
+            machine_id=MACHINE,
+            replay_run_id=run,
+            model_version="detectors-v1",
+            window_start=T0 + timedelta(minutes=minutes),
+            row_count=30,
+            features=dict(DETECTORS.medians) | features,
+            rule_score=6.4,
+            forest_score=0.7,
+        )
+    )
+    db.commit()
+
+
+def test_list_says_what_was_unusual_during_each_alert(db, run):
+    calm = add_alert(db, run)  # 22:00 to 22:20
+    leak = add_alert(db, run, minutes=60)
+    unknown = add_alert(db, run, minutes=120)  # no window of it was scored
+    # A window counts until the alert ends, not after.
+    add_window(db, run, 0, {})
+    add_window(db, run, 20, {"oil_temperature_max": 90.0})
+    # Under load half of the first window and none of the second: a quarter of the alert.
+    add_window(db, run, 60, {"dv_electric_fraction": 0.5, "oil_temperature_max": 90.0})
+    add_window(db, run, 65, {"dv_electric_fraction": 0.0, "reservoirs_min": 6.0})
+    client, _ = assigned(db, "operator")
+
+    unusual = {a["id"]: a["unusual"] for a in client.get("/alerts").json()}
+
+    assert unusual == {calm: [], leak: ["load", "oil", "tank"], unknown: None}
+
+
+def test_list_says_nothing_about_alerts_of_another_model(db, run):
+    alert_id = add_alert(db, run)
+    add_window(db, run, 0, {"oil_temperature_max": 90.0})
+    db.get(Alert, alert_id).model_version = "detectors-v0"
+    client, _ = assigned(db, "operator")
+    assert client.get("/alerts").json()[0]["unusual"] is None
 
 
 def test_detail_has_window_scores_and_features_outside_the_envelope(db, run):

@@ -6,8 +6,9 @@ The caller commits.
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from uuid import UUID
 
-from sqlalchemy import case, func, select, tuple_
+from sqlalchemy import and_, case, func, select, tuple_
 from sqlalchemy.orm import Session
 
 from app.modules.alerts.models import Alert
@@ -56,16 +57,6 @@ class Outside:
 
 
 @dataclass
-class February:
-    """Reference values from the training month, as stored in the model."""
-
-    load_share_median: float  # median share of an hour under load
-    load_share_high: float  # upper limit of an hour's share under load
-    oil_max_high_c: float  # upper limit of a window's highest oil temperature
-    reservoirs_min_low_bar: float  # lower limit of a window's lowest reservoir pressure
-
-
-@dataclass
 class Facts:
     """Plain measurements over the alert, from its first to its last high window."""
 
@@ -74,7 +65,7 @@ class Facts:
     motor_on_share: float  # share of readings with motor current at or above OFF_CURRENT_A
     oil_max_c: float
     reservoirs_min_bar: float
-    february: February | None  # None when the model's values are unavailable
+    february: model.February | None  # None when the model's values are unavailable
 
 
 @dataclass
@@ -89,6 +80,16 @@ class Evidence:
 def visible_ids(db: Session, user: User) -> set[str]:
     sees_all = allows(user, VIEW_ALL_MACHINES)
     return {m.id for m in assets.visible_machines(db, user_id=user.id, sees_all=sees_all)}
+
+
+def shown_runs(db: Session, machine_ids: set[str]) -> list[tuple[str, UUID]]:
+    """(machine, its replay run to show), for machines that have readings."""
+    runs = []
+    for machine in sorted(machine_ids):
+        latest = queries.latest_reading(db, machine)
+        if latest is not None:
+            runs.append((machine, latest.replay_run_id))
+    return runs
 
 
 def deny_view(db: Session, actor: Actor, resource_type: str, resource_id: str) -> None:
@@ -114,18 +115,14 @@ def list_alerts(
     limit: int = 50,
     before_id: int | None = None,
 ) -> list[Alert]:
-    """Newest first, from each visible machine's latest replay run."""
+    """Newest first, from the replay run shown of each visible machine."""
     visible = visible_ids(db, actor.user)
     if machine_id is not None:
         if machine_id not in visible:
             deny_view(db, actor, "machine", machine_id)
             raise NotFound
         visible = {machine_id}
-    runs = []
-    for machine in sorted(visible):
-        newest = queries.last_received(db, machine)
-        if newest is not None:
-            runs.append((machine, newest.replay_run_id))
+    runs = shown_runs(db, visible)
     if not runs:
         return []
     query = (
@@ -143,6 +140,62 @@ def list_alerts(
     elif status == "resolved":
         query = query.where(Alert.resolved_at.is_not(None))
     return list(db.scalars(query))
+
+
+def outside_february(
+    february: model.February, *, load_share: float, oil_max_c: float, tank_min_bar: float
+) -> list[str]:
+    """Which plain facts about an alert lie outside February's range: "load", "oil", "tank"."""
+    checks = {
+        "load": load_share > february.load_share_high,
+        "oil": oil_max_c > february.oil_max_high_c,
+        "tank": tank_min_bar < february.reservoirs_min_low_bar,
+    }
+    return [name for name, outside in checks.items() if outside]
+
+
+def unusual(db: Session, alerts: list[Alert]) -> dict[int, list[str]]:
+    """What was outside February's range during each alert, for a list of alerts.
+
+    From the stored window features, which is much cheaper than reading every alert's readings
+    again; the detail page measures the readings themselves. Alerts of another model version
+    are left out: this model's limits say nothing about them.
+    """
+    detectors = model.current()
+    ids = [a.id for a in alerts if detectors is not None and a.model_version == detectors.version]
+    if not ids:
+        return {}
+
+    def feature(name: str):
+        return WindowScore.features[name].as_float()
+
+    rows = db.execute(
+        select(
+            Alert.id,
+            func.sum(feature("dv_electric_fraction") * WindowScore.row_count)
+            / func.sum(WindowScore.row_count),
+            func.max(feature("oil_temperature_max")),
+            func.min(feature("reservoirs_min")),
+        )
+        .join(
+            WindowScore,
+            and_(
+                WindowScore.machine_id == Alert.machine_id,
+                WindowScore.replay_run_id == Alert.replay_run_id,
+                WindowScore.model_version == Alert.model_version,
+                WindowScore.window_start >= Alert.started_at,
+                WindowScore.window_start < Alert.ended_at,
+            ),
+        )
+        .where(Alert.id.in_(ids))
+        .group_by(Alert.id)
+    ).all()
+    return {
+        alert_id: outside_february(
+            detectors.february, load_share=load, oil_max_c=oil, tank_min_bar=tank
+        )
+        for alert_id, load, oil, tank in rows
+    }
 
 
 def get_alert(db: Session, actor: Actor, alert_id: int, *, for_update: bool = False) -> Alert:
@@ -189,24 +242,16 @@ def evidence(db: Session, alert: Alert) -> Evidence:
             if (value := peak.features.get(name)) is not None
             and not limits.low <= value <= limits.high
         ]
-    february = None
-    if same_model:
-        february = February(
-            load_share_median=detectors.medians["load_fraction_1h"],
-            load_share_high=detectors.limits["load_fraction_1h"].high,
-            oil_max_high_c=detectors.limits["oil_temperature_max"].high,
-            reservoirs_min_low_bar=detectors.limits["reservoirs_min"].low,
-        )
     return Evidence(
         scores=scores,
         thresholds=thresholds,
         peak=peak,
         outside=outside,
-        facts=_facts(db, alert, february),
+        facts=_facts(db, alert, detectors.february if same_model else None),
     )
 
 
-def _facts(db: Session, alert: Alert, february: February | None) -> Facts | None:
+def _facts(db: Session, alert: Alert, february: model.February | None) -> Facts | None:
     row = db.execute(
         select(
             func.count(),

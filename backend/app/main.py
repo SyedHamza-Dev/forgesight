@@ -7,12 +7,14 @@ from fastapi.responses import JSONResponse
 from app.db import database_is_up
 from app.modules.alerts import api as alerts_api
 from app.modules.audit import api as audit_api
+from app.modules.detection import api as detection_api
 from app.modules.identity import admin_api
 from app.modules.identity import api as identity_api
 from app.modules.identity.api import Database
 from app.modules.identity.permissions import PermissionDenied
 from app.modules.investigations import api as investigations_api
 from app.modules.knowledge import api as knowledge_api
+from app.modules.overview import api as overview_api
 from app.modules.telemetry import api as telemetry_api
 from app.modules.telemetry import machines_api, queries
 from app.modules.tickets import api as tickets_api
@@ -25,7 +27,9 @@ app.include_router(identity_api.router)
 app.include_router(admin_api.router)
 app.include_router(audit_api.router)
 app.include_router(telemetry_api.router)
+app.include_router(overview_api.router)
 app.include_router(machines_api.router)
+app.include_router(detection_api.router)
 app.include_router(alerts_api.router)
 app.include_router(knowledge_api.router)
 app.include_router(investigations_api.router)
