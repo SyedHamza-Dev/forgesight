@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     # Local language model for explanations (M5, ADR-0013). Optional: without it an
     # investigation shows the evidence alone.
     llm_model: str = "llama3.2:3b"
+    # Open to the internet as a read-only demonstration (ADR-0016). Never set on a computer where
+    # people sign in: it closes the password sign-in.
+    public_demo: bool = False
 
     @model_validator(mode="after")
     def use_database_host(self) -> Self:

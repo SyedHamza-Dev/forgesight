@@ -65,6 +65,12 @@ def login(
         log("failed", None)
         return None
 
+    log("allowed", user)
+    return user, *open_session(db, user)
+
+
+def open_session(db: Session, user: User) -> tuple[str, str]:
+    """Return the new session's token and CSRF token."""
     token, csrf_token = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     db.add(
         LoginSession(
@@ -74,8 +80,7 @@ def login(
             expires_at=datetime.now(UTC) + SESSION_LIFETIME,
         )
     )
-    log("allowed", user)
-    return user, token, csrf_token
+    return token, csrf_token
 
 
 def authenticate(db: Session, token: str) -> tuple[LoginSession, User] | None:

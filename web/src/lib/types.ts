@@ -6,10 +6,12 @@ export type User = {
   email: string;
   display_name: string;
   role: Role;
+  /** The whole app is a read-only demonstration: offer nothing that changes something. */
+  read_only: boolean;
 };
 
 /** As returned by GET /admin/users. */
-export type ManagedUser = User & {
+export type ManagedUser = Omit<User, "read_only"> & {
   is_active: boolean;
   machine_ids: string[];
 };

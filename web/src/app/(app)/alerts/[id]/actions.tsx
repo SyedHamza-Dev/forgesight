@@ -170,10 +170,12 @@ function Resolve({ alertId }: { alertId: number }) {
 export function AlertActions({
   alert,
   engineer,
+  readOnly,
   latestInvestigation,
 }: {
   alert: AlertDetail;
   engineer: boolean;
+  readOnly: boolean;
   latestInvestigation: number | null;
 }) {
   const router = useRouter();
@@ -193,7 +195,7 @@ export function AlertActions({
 
   return (
     <>
-      {alert.status === "new" ? (
+      {alert.status === "new" && !readOnly ? (
         <Button variant="outline" onClick={acknowledge} disabled={busy}>
           {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Check aria-hidden />}
           Acknowledge

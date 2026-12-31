@@ -5,6 +5,7 @@ python -m app.cli create-ingest-key NAME
 python -m app.cli revoke-ingest-key NAME
 python -m app.cli import-documents [FOLDER]
 python -m app.cli demo [--api-url URL]
+python -m app.cli prepare-public-demo
 """
 
 import argparse
@@ -15,7 +16,8 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from app import demo
+from app import demo, public_demo
+from app.config import get_settings
 from app.db import get_engine
 from app.modules.identity import service as identity
 from app.modules.identity import service_credentials
@@ -120,6 +122,18 @@ def play_demo(api_url: str) -> int:
     return 0
 
 
+def prepare_public_demo() -> int:
+    # It disables every other account, so it must not run by mistake where people work.
+    if not get_settings().public_demo:
+        print("Nothing changed: PUBLIC_DEMO is not set for this database.", file=sys.stderr)
+        return 1
+    with Session(get_engine()) as db:
+        public_demo.prepare(db)
+        db.commit()
+    print("Ready: only the guest can enter, and only to look.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -132,6 +146,9 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("demo", help="replay a real air leak while you watch").add_argument(
         "--api-url", default="http://127.0.0.1:8000"
     )
+    commands.add_parser(
+        "prepare-public-demo", help="leave only the guest account (needs PUBLIC_DEMO)"
+    )
     args = parser.parse_args(argv)
 
     if args.command == "create-admin":
@@ -142,6 +159,8 @@ def main(argv: list[str] | None = None) -> int:
         return import_documents(args.folder)
     if args.command == "demo":
         return play_demo(args.api_url)
+    if args.command == "prepare-public-demo":
+        return prepare_public_demo()
     return revoke_ingest_key(args.name)
 
 

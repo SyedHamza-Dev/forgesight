@@ -56,6 +56,8 @@ The page numbers both of the first two rows "#1".
   only: nothing on the test period was scored, chosen or tuned.
 - 2026-12-31 (M9): 1 to 15 July 2020 replayed into a separate throwaway copy of the app for the README
   pictures and the demo video. For display only: nothing was chosen or tuned with it.
+- 2026-12-31 (M9): the same days replayed into another separate copy, whose rows fill the public
+  demonstration (ADR-0016). For display only: nothing was chosen or tuned with it.
 
 ## Questions to answer
 Questions 1 to 4 are answered in `exploration-report.md`. Questions 5 and 6 wait for M3.

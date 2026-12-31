@@ -31,6 +31,10 @@ The replayer has a separate service credential that can only publish events.
 - Known limits: someone who knows an email can block it for 15 minutes, and there is no limit
   across many different emails.
 
+## In the public demonstration
+Nobody signs in with a password. Every visitor is the guest, an operator who may only look; every
+change is refused for all roles (`backend/app/public_demo.py`, ADR-0016).
+
 ## Implemented so far (M1)
 - `users.manage` and `audit.view` are admin only; checked in the service layer
   (`identity/permissions.py`). Other rows of the table arrive with their features.

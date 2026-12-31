@@ -96,16 +96,20 @@ function UserMenu({ user }: { user: User }) {
           <Initial name={user.display_name} className="size-8 bg-primary text-xs text-primary-foreground" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium">{user.display_name}</span>
-            <span className="block truncate text-xs text-muted-foreground capitalize">{user.role}</span>
+            <span className="block truncate text-xs text-muted-foreground capitalize">
+              {user.read_only ? "Looking around" : user.role}
+            </span>
           </span>
           <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-56">
-        <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{user.email}</DropdownMenuLabel>
+        <DropdownMenuLabel className="truncate font-normal text-muted-foreground">
+          {user.read_only ? "Read-only demonstration" : user.email}
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={signOut} disabled={signingOut}>
-          <LogOut aria-hidden /> {signingOut ? "Signing out" : "Sign out"}
+          <LogOut aria-hidden /> {signingOut ? "Leaving" : user.read_only ? "Leave" : "Sign out"}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

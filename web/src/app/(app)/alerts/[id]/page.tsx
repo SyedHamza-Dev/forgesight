@@ -207,7 +207,14 @@ async function AlertView({ id }: { id: number }) {
             </span>
           </div>
         }
-        actions={<AlertActions alert={alert} engineer={engineer} latestInvestigation={investigations[0]?.id ?? null} />}
+        actions={(
+          <AlertActions
+            alert={alert}
+            engineer={engineer}
+            readOnly={user.read_only}
+            latestInvestigation={investigations[0]?.id ?? null}
+          />
+        )}
       />
 
       {frames.length ? (

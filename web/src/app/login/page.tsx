@@ -5,10 +5,14 @@ import { Wordmark } from "@/components/brand-mark";
 import { ReplayNotice } from "@/components/replay-notice";
 import { DATASET_URL } from "@/lib/sensors";
 
+import { GuestEntry } from "./guest-entry";
 import { LeakReplay } from "./leak-replay";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Sign in" };
+/** Read while building: a demonstration on the internet has no accounts to sign in to (ADR-0016). */
+const PUBLIC_DEMO = process.env.PUBLIC_DEMO === "true";
+
+export const metadata: Metadata = { title: PUBLIC_DEMO ? "ForgeSight" : "Sign in" };
 
 /**
  * Says what this is before asking who you are. On a phone the form sits between the headline and
@@ -35,12 +39,12 @@ export default function LoginPage() {
 
       <section className="flex flex-col justify-center gap-7 bg-card px-5 py-8 sm:px-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:px-12">
         <div className="mx-auto w-full max-w-sm space-y-6">
-          <h2 className="display text-2xl font-semibold">Sign in</h2>
-          {/* The form reads the URL (?next, ?expired), which is only known per request. */}
-          <Suspense fallback={<div className="h-60" />}>
-            <LoginForm />
-          </Suspense>
-          <p className="text-meta text-muted-foreground">Accounts are created by an administrator.</p>
+          <h2 className="display text-2xl font-semibold">{PUBLIC_DEMO ? "See it for yourself" : "Sign in"}</h2>
+          {/* Both read the URL (?next, ?expired), which is only known per request. */}
+          <Suspense fallback={<div className="h-60" />}>{PUBLIC_DEMO ? <GuestEntry /> : <LoginForm />}</Suspense>
+          {PUBLIC_DEMO ? null : (
+            <p className="text-meta text-muted-foreground">Accounts are created by an administrator.</p>
+          )}
         </div>
         <ReplayNotice className="mx-auto w-full max-w-sm" />
       </section>

@@ -4,13 +4,15 @@ from fastapi import FastAPI, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app import public_demo
+from app.config import get_settings
 from app.db import database_is_up
 from app.modules.alerts import api as alerts_api
 from app.modules.audit import api as audit_api
 from app.modules.detection import api as detection_api
 from app.modules.identity import admin_api
 from app.modules.identity import api as identity_api
-from app.modules.identity.api import Database
+from app.modules.identity.api import SESSION_COOKIE, Database
 from app.modules.identity.permissions import PermissionDenied
 from app.modules.investigations import api as investigations_api
 from app.modules.knowledge import api as knowledge_api
@@ -64,6 +66,15 @@ async def close_internal_paths(request: Request, call_next):
     first = request.url.path.lstrip("/").split("/", 1)[0]
     if "x-forwarded-host" in request.headers and first in INTERNAL_PATHS:
         return JSONResponse({"detail": "Not Found"}, status_code=404)
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def guard_public_demo(request: Request, call_next):
+    if get_settings().public_demo:
+        refusal = public_demo.refuse(request, SESSION_COOKIE, INTERNAL_PATHS)
+        if refusal:
+            return refusal
     return await call_next(request)
 
 

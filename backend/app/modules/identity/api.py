@@ -5,8 +5,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import public_demo
+from app.config import get_settings
 from app.db import get_db
 from app.modules.audit import service as audit
 from app.modules.identity import auth
@@ -35,14 +38,33 @@ class UserOut(BaseModel):
     role: str
 
 
+class CurrentUserOut(UserOut):
+    # Nothing can be changed here by anyone: do not offer it.
+    read_only: bool
+
+
 @dataclass
 class Principal:
     session: LoginSession
     user: User
 
 
-def _user_out(user: User) -> UserOut:
-    return UserOut(id=user.id, email=user.email, display_name=user.display_name, role=user.role)
+def _user_out(user: User) -> CurrentUserOut:
+    return CurrentUserOut(
+        id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+        role=user.role,
+        read_only=get_settings().public_demo,
+    )
+
+
+def _set_cookies(response: Response, token: str, csrf_token: str) -> None:
+    max_age = int(auth.SESSION_LIFETIME.total_seconds())
+    for name, value, http_only in ((SESSION_COOKIE, token, True), (CSRF_COOKIE, csrf_token, False)):
+        response.set_cookie(
+            name, value, max_age=max_age, httponly=http_only, secure=True, samesite="strict"
+        )
 
 
 def current_principal(
@@ -54,6 +76,9 @@ def current_principal(
     """Require a live session, and a CSRF token on requests that change state."""
 
     def deny(status: int, detail: str, user_id: int | None = None) -> HTTPException:
+        # On the internet strangers knock all day, and each knock would fill the small database.
+        if user_id is None and get_settings().public_demo:
+            return HTTPException(status, detail)
         audit.record(
             db,
             actor_type="user" if user_id else "anonymous",
@@ -83,7 +108,9 @@ CurrentPrincipal = Annotated[Principal, Depends(current_principal)]
 
 
 @router.post("/login")
-def login(credentials: Credentials, request: Request, response: Response, db: Database) -> UserOut:
+def login(
+    credentials: Credentials, request: Request, response: Response, db: Database
+) -> CurrentUserOut:
     try:
         result = auth.login(
             db,
@@ -99,16 +126,26 @@ def login(credentials: Credentials, request: Request, response: Response, db: Da
         raise HTTPException(401, "Wrong email or password.")
 
     user, token, csrf_token = result
-    max_age = int(auth.SESSION_LIFETIME.total_seconds())
-    for name, value, http_only in ((SESSION_COOKIE, token, True), (CSRF_COOKIE, csrf_token, False)):
-        response.set_cookie(
-            name, value, max_age=max_age, httponly=http_only, secure=True, samesite="strict"
-        )
+    _set_cookies(response, token, csrf_token)
     return _user_out(user)
 
 
+@router.post("/guest")
+def enter_as_guest(response: Response, db: Database) -> CurrentUserOut:
+    """A session without a password, only where the whole API is read-only (ADR-0016)."""
+    if not get_settings().public_demo:
+        raise HTTPException(404, "Not Found")
+    guest = db.scalar(select(User).where(User.email == public_demo.GUEST_EMAIL, User.is_active))
+    if guest is None:
+        raise HTTPException(503, "The demonstration is not ready.")
+    # Not audited: the session itself says when a guest came, and there is nobody to name.
+    _set_cookies(response, *auth.open_session(db, guest))
+    db.commit()
+    return _user_out(guest)
+
+
 @router.get("/me")
-def me(principal: CurrentPrincipal) -> UserOut:
+def me(principal: CurrentPrincipal) -> CurrentUserOut:
     return _user_out(principal.user)
 
 
