@@ -101,7 +101,7 @@ export function TimeSeriesChart({
             data={data}
             responsive
             style={{ width: "100%", height }}
-            margin={{ top: 8, right: 12, bottom: showXAxis ? 0 : 6, left: 0 }}
+            margin={{ top: 8, right: 18, bottom: showXAxis ? 0 : 6, left: 0 }}
             syncId={syncId}
           >
             <CartesianGrid vertical={false} stroke="var(--chart-grid)" />

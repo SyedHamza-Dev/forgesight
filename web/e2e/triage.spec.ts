@@ -110,7 +110,11 @@ test("alerts: the detail separates readings, model estimate and review", async (
   const estimate = page.getByRole("region", { name: "Model estimate" });
   await expect(estimate.getByRole("img")).toHaveCount(0);
   await estimate.getByText("Model estimate").click();
-  await expect(estimate.getByText(/by model detectors-v1, .*They are estimates, not measurements\./)).toBeVisible();
+  await expect(estimate.getByText(/A score is an estimate, not a measurement\./)).toBeVisible();
+  await expect(estimate.getByText("Hottest oil")).toBeVisible();
+  await expect(estimate.getByRole("img")).toHaveCount(0);
+  await estimate.getByText("For engineers").click();
+  await expect(estimate.getByText(/by model detectors-v1, one score per 5-minute window/)).toBeVisible();
   await expect(estimate.getByRole("img", { name: /Rule baseline score per 5-minute window/ })).toBeVisible();
   const outside = estimate.getByRole("row").filter({ hasText: "Oil temperature, average" });
   await expect(outside.getByText("150.0 °C")).toBeVisible();

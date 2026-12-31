@@ -89,6 +89,7 @@ test("no page breaks on a phone, a tablet, a laptop or a large screen", async ({
   ]) {
     await check(page, path);
   }
+  await check(page, `/alerts/${alert.id}`, { unfold: true });
   // The one with document passages, and with everything opened.
   const [other] = (await apiCall(page, "/alerts?status=acknowledged")).json as AlertSummary[];
   const [explained] = (await apiCall(page, `/investigations?alert_id=${other.id}`)).json as InvestigationSummary[];

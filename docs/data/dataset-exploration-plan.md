@@ -48,8 +48,8 @@ The page numbers both of the first two rows "#1".
   20:00 (2,772 readings, the same leak) unchanged into `backend/demo/leak-2020-07-15.csv`, which
   `app.cli demo` replays. For display only; its alerts are the evaluated ones, and nothing was
   chosen or tuned with it.
-- 2026-12-31 (M8): alerts of 15 July and 17 August 2020 and their readings viewed to design the
-  investigation page. For display only: no detector, threshold, prompt or evidence for the language
+- 2026-12-31 (M8): alerts of 15 July, 17 July and 17 August 2020 and their readings viewed to design
+  the alert and investigation pages. For display only: no detector, threshold, prompt or evidence for the language
   model changed. The ten-minute limit for `silence_before` was chosen on February and March.
 
 ## Questions to answer

@@ -6,9 +6,7 @@ import { Suspense } from "react";
 import { AlertStatusBadge } from "@/components/alert-items";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ChartCard } from "@/components/charts/chart-card";
-import { formatValue } from "@/components/charts/format";
-import { type Band, type Point, type Series, TimeSeriesChart } from "@/components/charts/time-series-chart";
-import { Fold } from "@/components/fold";
+import { type Band, type Series, TimeSeriesChart } from "@/components/charts/time-series-chart";
 import { type Frame, framesFrom } from "@/components/machine/frames";
 import { type Chapter, MachineStage } from "@/components/machine/machine-stage";
 import { PageHeader, Section } from "@/components/page-header";
@@ -18,24 +16,22 @@ import { EmptyState } from "@/components/states";
 import { When, formatClock, formatDay } from "@/components/timestamp";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   DETECTORS,
   NOT_A_DIAGNOSIS,
   OUTCOMES,
   alertHeadline,
-  featureLabel,
   formatDuration,
-  formatFeature,
   measured,
 } from "@/lib/alerts";
 import { EXPLANATION_STATUS } from "@/lib/investigations";
 import { MOTOR_CURRENT, OIL_TEMPERATURE } from "@/lib/sensors";
 import { NotFound, getCurrentUser, serverApi } from "@/lib/server/session";
-import type { AlertDetail, Detector, February, InvestigationSummary, SeriesResponse } from "@/lib/types";
+import type { AlertDetail, February, InvestigationSummary, SeriesResponse } from "@/lib/types";
 
 import { PRESSURE_SERIES, duration, toPoints } from "../../machines/[id]/trends";
 import { AlertActions, StartInvestigation } from "./actions";
+import { ModelEstimate } from "./estimate";
 
 export const metadata: Metadata = { title: "Alert" };
 
@@ -115,54 +111,6 @@ function Unusualness({ alert }: { alert: AlertDetail }) {
   );
 }
 
-/** One point per scored window; a missing window becomes a null point so the line breaks. */
-function scorePoints(alert: AlertDetail): Point[] {
-  const points: Point[] = [];
-  let previous: number | null = null;
-  for (const w of alert.windows) {
-    const t = Date.parse(w.window_start);
-    if (previous !== null && t - previous > WINDOW) {
-      points.push({ t: previous + WINDOW, rule_baseline: null, isolation_forest: null });
-    }
-    points.push({ t, rule_baseline: w.rule_score, isolation_forest: w.forest_score });
-    previous = t;
-  }
-  return points;
-}
-
-function ScoreChart({ detector, alert, data, bands }: { detector: Detector; alert: AlertDetail; data: Point[]; bands: Band[] }) {
-  const threshold = alert.thresholds[detector];
-  const series: Series[] = [{ key: detector, name: `${DETECTORS[detector].label} score`, color: "var(--series-1)" }];
-  // Keep the threshold line inside the axis even when every score is far below it.
-  const values = data.map((p) => p[detector]).filter((v): v is number => typeof v === "number");
-  const domain: [number, number] | undefined =
-    threshold === undefined ? undefined : [Math.min(...values, threshold), Math.max(...values, threshold)];
-  return (
-    <ChartCard
-      title={`${DETECTORS[detector].label} score`}
-      unit=""
-      series={series}
-      data={data}
-      digits={3}
-      meta={detector === alert.detector ? <Badge variant="neutral">Raised this alert</Badge> : null}
-      note={DETECTORS[detector].description}
-    >
-      <TimeSeriesChart
-        data={data}
-        series={series}
-        unit=""
-        digits={3}
-        height={170}
-        domain={domain}
-        threshold={threshold === undefined ? undefined : { value: threshold, label: "Threshold" }}
-        bands={bands}
-        syncId="alert"
-        label={`${DETECTORS[detector].label} score per 5-minute window around the alert${threshold === undefined ? "" : `, threshold ${formatValue(threshold, 3)}`}.`}
-      />
-    </ChartCard>
-  );
-}
-
 function Readings({ series, bands }: { series: SeriesResponse; bands: Band[] }) {
   const data = toPoints(series);
   const bucket = duration(series.bucket_seconds);
@@ -199,89 +147,6 @@ function Readings({ series, bands }: { series: SeriesResponse; bands: Band[] }) 
         );
       })}
     </div>
-  );
-}
-
-function OutsideEnvelope({ alert }: { alert: AlertDetail }) {
-  const peak = alert.peak_window;
-  if (!peak) return <p className="text-sm text-muted-foreground">No scored window inside the alert.</p>;
-  if (peak.outside_envelope === null) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        The limits of model {alert.model_version} are not available, so the features outside them cannot be listed.
-      </p>
-    );
-  }
-  const when = <When value={peak.window_start} />;
-  if (peak.outside_envelope.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        In the highest-scoring window ({when}) every feature was inside February&apos;s range; the score comes from
-        their combination.
-      </p>
-    );
-  }
-  return (
-    <div className="space-y-2">
-      <h3 className="font-medium">Features outside February&apos;s range</h3>
-      <p className="text-meta text-muted-foreground">In the highest-scoring window, {when}. The range covers 99% of February.</p>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="pl-0">Feature</TableHead>
-            <TableHead className="text-right">Value</TableHead>
-            <TableHead className="pr-0 text-right">February</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {peak.outside_envelope.map((o) => (
-            <TableRow key={o.feature} className="hover:bg-transparent">
-              <TableCell className="h-11 pl-0">{featureLabel(o.feature)}</TableCell>
-              <TableCell className="numeric h-11 text-right font-medium">{formatFeature(o.feature, o.value)}</TableCell>
-              <TableCell className="numeric h-11 pr-0 text-right text-muted-foreground">
-                {formatFeature(o.feature, o.low)} to {formatFeature(o.feature, o.high)}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
-}
-
-function ModelEstimate({ alert, bands }: { alert: AlertDetail; bands: Band[] }) {
-  const scores = scorePoints(alert);
-  const detectors = (Object.keys(DETECTORS) as Detector[]).filter((d) =>
-    d === "rule_baseline" ? true : alert.windows.some((w) => w.forest_score !== null),
-  );
-  return (
-    <Fold
-      title="Model estimate"
-      summary={
-        <>
-          {DETECTORS[alert.detector].label} scored <span className="numeric">{formatValue(alert.peak_score, 3)}</span> at
-          its highest; from <span className="numeric">{formatValue(alert.threshold, 3)}</span> it counts as unusual.
-        </>
-      }
-    >
-      <p className="text-meta text-muted-foreground">
-        Scores are computed from the readings by model {alert.model_version}, one per 5-minute window. They are
-        estimates, not measurements.
-      </p>
-      {scores.length ? (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          {detectors.map((d) => (
-            <ScoreChart key={d} detector={d} alert={alert} data={scores} bands={bands} />
-          ))}
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">No window scores are stored for this alert.</p>
-      )}
-      <OutsideEnvelope alert={alert} />
-      <p className="text-xs text-muted-foreground">
-        Replay run <span className="code whitespace-nowrap">{alert.replay_run_id}</span>
-      </p>
-    </Fold>
   );
 }
 

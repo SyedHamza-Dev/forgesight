@@ -33,7 +33,7 @@ export const PRESSURES: Measurement[] = [
     label: "Reservoirs",
     unit: "bar",
     digits: 2,
-    description: "Downstream pressure of the reservoirs; close to TP3",
+    description: "Downstream pressure of the reservoirs; close to the panel's (TP3)",
   },
 ];
 

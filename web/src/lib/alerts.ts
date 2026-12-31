@@ -5,18 +5,19 @@
 
 import { Check, CheckCheck, CircleDot, Fan, Gauge, type LucideIcon, Ruler, Thermometer, Trees } from "lucide-react";
 
+import { fixed } from "@/lib/sensors";
 import type { AlertDetail, AlertStatus, Detector, Outcome, Unusual } from "@/lib/types";
 
 export const DETECTORS: Record<Detector, { label: string; icon: LucideIcon; description: string }> = {
   rule_baseline: {
     label: "Rule baseline",
     icon: Ruler,
-    description: "How far the most extreme feature lies outside its February range, in range widths.",
+    description: "Checks one value at a time: how far the strangest one is from what was normal in February.",
   },
   isolation_forest: {
     label: "Isolation Forest",
     icon: Trees,
-    description: "How easily a window is told apart from February's windows; higher is more unusual.",
+    description: "Looks at all values together: how different they are from February. Higher is stranger.",
   },
 };
 
@@ -141,36 +142,37 @@ export const NOT_A_DIAGNOSIS = "An alert is a reason to look, not a confirmed fa
 
 type Feature = { label: string; unit: string; digits: number; percent?: boolean };
 
+/** Named so that an outsider understands, with the dataset's name for the sensor in brackets. */
 export const FEATURES: Record<string, Feature> = {
-  tp2_mean: { label: "TP2, average", unit: "bar", digits: 2 },
-  tp2_max: { label: "TP2, highest", unit: "bar", digits: 2 },
-  tp3_mean: { label: "TP3, average", unit: "bar", digits: 2 },
-  h1_mean: { label: "H1, average", unit: "bar", digits: 2 },
-  dv_pressure_max: { label: "DV pressure, highest", unit: "bar", digits: 2 },
-  reservoirs_mean: { label: "Reservoirs, average", unit: "bar", digits: 2 },
-  reservoirs_min: { label: "Reservoirs, lowest", unit: "bar", digits: 2 },
+  tp2_mean: { label: "Compressor pressure (TP2), average", unit: "bar", digits: 2 },
+  tp2_max: { label: "Compressor pressure (TP2), highest", unit: "bar", digits: 2 },
+  tp3_mean: { label: "Panel pressure (TP3), average", unit: "bar", digits: 2 },
+  h1_mean: { label: "Separator pressure (H1), average", unit: "bar", digits: 2 },
+  dv_pressure_max: { label: "Dryer discharge pressure (DV), highest", unit: "bar", digits: 2 },
+  reservoirs_mean: { label: "Air tank pressure (Reservoirs), average", unit: "bar", digits: 2 },
+  reservoirs_min: { label: "Air tank pressure (Reservoirs), lowest", unit: "bar", digits: 2 },
   motor_current_mean: { label: "Motor current, average", unit: "A", digits: 2 },
   motor_current_max: { label: "Motor current, highest", unit: "A", digits: 2 },
   oil_temperature_mean: { label: "Oil temperature, average", unit: "°C", digits: 1 },
   oil_temperature_max: { label: "Oil temperature, highest", unit: "°C", digits: 1 },
-  comp_fraction: { label: "Time with COMP active", unit: "%", digits: 0, percent: true },
-  dv_electric_fraction: { label: "Time under load (DV electric)", unit: "%", digits: 0, percent: true },
-  towers_fraction: { label: "Time on tower two", unit: "%", digits: 0, percent: true },
-  mpg_fraction: { label: "Time with MPG active", unit: "%", digits: 0, percent: true },
-  lps_fraction: { label: "Time with LPS active", unit: "%", digits: 0, percent: true },
-  pressure_switch_fraction: { label: "Time with pressure switch active", unit: "%", digits: 0, percent: true },
-  load_fraction_1h: { label: "Time under load, last hour", unit: "%", digits: 0, percent: true },
-  load_starts_per_hour: { label: "Load starts per hour, last hour", unit: "/h", digits: 1 },
-  idle_pressure_slope: { label: "Pressure change while idle, last hour", unit: "bar/min", digits: 3 },
+  comp_fraction: { label: "Time with the air intake closed (COMP)", unit: "%", digits: 0, percent: true },
+  dv_electric_fraction: { label: "Time spent pumping (DV electric)", unit: "%", digits: 0, percent: true },
+  towers_fraction: { label: "Time on the second drying tower (Towers)", unit: "%", digits: 0, percent: true },
+  mpg_fraction: { label: "Time with the start-under-load signal on (MPG)", unit: "%", digits: 0, percent: true },
+  lps_fraction: { label: "Time below 7 bar (LPS)", unit: "%", digits: 0, percent: true },
+  pressure_switch_fraction: { label: "Time with a dryer tower discharging (Pressure switch)", unit: "%", digits: 0, percent: true },
+  load_fraction_1h: { label: "Time spent pumping, last hour", unit: "%", digits: 0, percent: true },
+  load_starts_per_hour: { label: "Pumping starts per hour, last hour", unit: "/h", digits: 1 },
+  idle_pressure_slope: { label: "Pressure change while not pumping, last hour", unit: "bar/min", digits: 3 },
 };
 
-/** A feature value with its unit; fractions are shown as percentages. */
-export function formatFeature(name: string, value: number): string {
+/** A value or a range with its unit, "8.14 to 9.84 bar"; fractions are shown as percentages. */
+export function formatFeature(name: string, ...values: number[]): string {
   const feature = FEATURES[name];
-  if (!feature) return String(value);
-  const shown = (feature.percent ? value * 100 : value).toFixed(feature.digits);
-  // A sensor's zero can be -0.004: "-0.00" would read as an error.
-  return `${Number(shown) === 0 ? shown.replace("-", "") : shown} ${feature.unit}`;
+  if (!feature) return values.join(" to ");
+  const { percent, digits, unit } = feature;
+  const shown = values.map((value) => fixed(percent ? value * 100 : value, digits)).join(" to ");
+  return percent ? `${shown}%` : `${shown} ${unit}`;
 }
 
 export function featureLabel(name: string): string {

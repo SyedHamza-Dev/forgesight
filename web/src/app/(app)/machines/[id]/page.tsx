@@ -54,7 +54,8 @@ function Glossary() {
           SENSORS[part].map((sensor) => (
             <div key={`${part}-${sensor.name}`}>
               <dt className="font-medium">
-                {sensor.code ?? sensor.name}
+                {sensor.name}
+                {sensor.code ? ` (${sensor.code})` : null}
                 <span className="ml-1.5 text-xs font-normal text-muted-foreground">{PARTS[part].name}</span>
               </dt>
               <dd className="text-meta text-muted-foreground">
