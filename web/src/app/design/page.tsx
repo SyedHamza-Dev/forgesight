@@ -55,8 +55,9 @@ const TYPE: [use: string, className: string, sample: string][] = [
 ];
 
 const GAUGES: Measured[] = [
-  { key: "load", label: "Time spent pumping", value: 1, shown: "100", unit: "%", scale: [0, 1], usual: [0, 0.13], usualText: "up to 13%" },
-  { key: "oil", label: "Hottest oil", value: 63, shown: "63.0", unit: "°C", scale: [20, 100], usual: [48, 66], usualText: "48 to 66 °C" },
+  { key: "load", label: "Time spent pumping", value: 0.7, shown: "70", unit: "%", max: 1, limit: { value: 0.13, shown: "13" } },
+  { key: "oil", label: "Hottest oil", value: 62.7, shown: "62.7", unit: "°C", max: 100, limit: { value: 66.3, shown: "66.3" } },
+  { key: "tank", label: "Lowest tank pressure", value: 2.15, shown: "2.15", unit: "bar", max: 11, limit: { value: 7.9, shown: "7.90" } },
 ];
 
 const POINTS: Point[] = Array.from({ length: 60 }, (_, i) => ({
@@ -171,7 +172,7 @@ export default function DesignSystemPage() {
       </Section>
 
       <Section title="Data" description="A value, whether it is usual, and the same numbers as a table.">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-3">
           {GAUGES.map((measured) => (
             <RangeGauge key={measured.key} measured={measured} />
           ))}

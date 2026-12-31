@@ -1,27 +1,49 @@
 import { type Measured, UNUSUAL, compare } from "@/lib/alerts";
 import { cn } from "@/lib/utils";
 
-/** The value on its scale, over February's usual range. Decorative: the words say the same. */
+const withUnit = (shown: string | number, unit: string) => (unit === "%" ? `${shown}%` : `${shown} ${unit}`);
+
+/** In percent of the scale, which starts at zero. */
+const place = (value: number, { max }: Measured) => `${Math.min(100, Math.max(0, (value / max) * 100))}%`;
+
+/** Filled from zero up to the value, like a fuel gauge, with a line at February's limit.
+ * Decorative: the words say the same. */
 export function RangeTrack({ measured, thin = false }: { measured: Measured; thin?: boolean }) {
-  const { value, scale, usual } = measured;
-  const { outside } = compare(measured);
-  const at = (v: number) => Math.min(100, Math.max(0, ((v - scale[0]) / (scale[1] - scale[0])) * 100));
+  const { value, limit } = measured;
   return (
-    <div className={cn("relative rounded-full bg-muted", thin ? "h-1" : "h-2")} aria-hidden>
-      {usual ? (
+    <div className={cn("relative rounded-full bg-muted", thin ? "h-1" : "h-2.5")} aria-hidden>
+      <div
+        className={cn("absolute inset-y-0 left-0 rounded-full", compare(measured).outside ? "bg-warning" : "bg-brand")}
+        style={{ width: place(value, measured) }}
+      />
+      {limit ? (
         <div
-          className="absolute inset-y-0 rounded-full bg-brand/45"
-          style={{ left: `${at(usual[0])}%`, right: `${100 - at(usual[1])}%` }}
+          className={cn(
+            "absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground ring-card",
+            thin ? "h-2.5 w-0.5 ring-1" : "h-5 w-0.5 ring-2",
+          )}
+          style={{ left: place(limit.value, measured) }}
         />
       ) : null}
-      <div
-        className={cn(
-          "absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-card",
-          thin ? "h-3 w-1 ring-2" : "h-5 w-1.5 ring-3",
-          outside ? "bg-warning" : "bg-brand",
-        )}
-        style={{ left: `${at(value)}%` }}
-      />
+    </div>
+  );
+}
+
+/** The numbers under the track. A narrow card keeps only February's limit. */
+function Ruler({ measured }: { measured: Measured }) {
+  const { max, limit, unit } = measured;
+  return (
+    <div className="numeric relative h-4 text-[11px] leading-4 text-muted-foreground" aria-hidden>
+      <span className="absolute left-0 hidden @min-[13rem]:block">0</span>
+      {limit ? (
+        <span
+          className="absolute -translate-x-1/2 font-medium text-foreground"
+          style={{ left: place(limit.value, measured) }}
+        >
+          {unit === "%" ? `${limit.shown}%` : limit.shown}
+        </span>
+      ) : null}
+      <span className="absolute right-0 hidden @min-[13rem]:block">{withUnit(unit === "%" ? max * 100 : max, unit)}</span>
     </div>
   );
 }
@@ -29,10 +51,11 @@ export function RangeTrack({ measured, thin = false }: { measured: Measured; thi
 /** "Higher than in February, usually up to 13%". */
 export function RangeVerdict({ measured }: { measured: Measured }) {
   const { outside, text } = compare(measured);
+  const limit = measured.limit ? withUnit(measured.limit.shown, measured.unit) : null;
   return (
     <>
       <span className={cn("font-medium", outside ? "text-warning-text" : "text-foreground")}>{text}</span>
-      {measured.usualText ? `, usually ${measured.usualText}` : null}
+      {limit ? `, usually ${measured.key === "tank" ? `${limit} or more` : `up to ${limit}`}` : null}
     </>
   );
 }
@@ -61,7 +84,10 @@ export function RangeGauge({ measured }: { measured: Measured }) {
           <Icon className="size-4.5" strokeWidth={1.9} aria-hidden />
         </span>
       </div>
-      <RangeTrack measured={measured} />
+      <div className="@container space-y-1.5">
+        <RangeTrack measured={measured} />
+        <Ruler measured={measured} />
+      </div>
       <p className="text-xs text-muted-foreground">
         <RangeVerdict measured={measured} />
       </p>

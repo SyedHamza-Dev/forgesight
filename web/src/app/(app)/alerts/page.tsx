@@ -92,13 +92,15 @@ function AlertRow({ alert, longest, showMachine }: { alert: AlertSummary; longes
             {showMachine ? <span className="code">, {alert.machine_id}</span> : null}
           </span>
         </span>
-        <span className="numeric col-start-1 flex flex-col-reverse gap-1.5 text-meta text-muted-foreground md:col-start-2 xl:col-start-auto">
-          <span>{formatDuration(alert.started_at, alert.ended_at)}</span>
-          <span
-            className="hidden h-1.5 min-w-1.5 rounded-full bg-brand/55 xl:block"
-            style={{ width: `${(length(alert) / longest) * 100}%` }}
-            aria-hidden
-          />
+        <span className="numeric col-start-1 text-meta text-muted-foreground md:col-start-2 xl:col-start-auto">
+          {formatDuration(alert.started_at, alert.ended_at)}
+          {/* Beside the longest alert in the list. */}
+          <span className="mt-1.5 hidden h-1.5 max-w-44 overflow-hidden rounded-full bg-muted xl:block" aria-hidden>
+            <span
+              className="block h-full min-w-1 rounded-full bg-brand/70"
+              style={{ width: `${(length(alert) / longest) * 100}%` }}
+            />
+          </span>
         </span>
         <span className="col-start-2 flex items-center gap-2 justify-self-end text-meta text-muted-foreground md:col-start-3 xl:col-start-auto xl:justify-self-start">
           <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden /> {label}

@@ -102,7 +102,7 @@ function Unusualness({ alert }: { alert: AlertDetail }) {
   return (
     <Section
       title="What was unusual"
-      description={`Measured during the alert and compared with February, the month the detectors learned from. ${NOT_A_DIAGNOSIS}`}
+      description={`Measured during the alert. The black line is February's limit; the detectors learned from that month. ${NOT_A_DIAGNOSIS}`}
     >
       <div className="grid gap-4 md:grid-cols-3">
         {measured(alert.facts).map((m) => (

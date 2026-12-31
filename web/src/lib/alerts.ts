@@ -68,7 +68,7 @@ export function alertHeadline(alert: AlertDetail): { sentence: string; question:
   };
 }
 
-/** A measured fact with its scale and February's usual range. */
+/** A measured fact on a scale from zero, with February's limit. */
 export type Measured = {
   key: Unusual;
   label: string;
@@ -76,10 +76,11 @@ export type Measured = {
   /** The value as text, already rounded. */
   shown: string;
   unit: string;
-  scale: [min: number, max: number];
-  /** Null when there is nothing to compare with. */
-  usual: [low: number, high: number] | null;
-  usualText?: string;
+  /** Where the scale ends, above everything in the data. */
+  max: number;
+  /** The most it usually was in February, for the tank the least. Null when there is nothing to
+   * compare with. */
+  limit: { value: number; shown: string } | null;
 };
 
 export function measured(facts: NonNullable<AlertDetail["facts"]>): Measured[] {
@@ -92,9 +93,8 @@ export function measured(facts: NonNullable<AlertDetail["facts"]>): Measured[] {
       value: facts.load_share,
       shown: percent(facts.load_share),
       unit: "%",
-      scale: [0, 1],
-      usual: feb && [0, feb.load_share_high],
-      usualText: feb ? `up to ${percent(feb.load_share_high)}%` : undefined,
+      max: 1,
+      limit: feb && { value: feb.load_share_high, shown: percent(feb.load_share_high) },
     },
     {
       key: "oil",
@@ -102,9 +102,8 @@ export function measured(facts: NonNullable<AlertDetail["facts"]>): Measured[] {
       value: facts.oil_max_c,
       shown: facts.oil_max_c.toFixed(1),
       unit: "°C",
-      scale: [40, 100],
-      usual: feb && [40, feb.oil_max_high_c],
-      usualText: feb ? `up to ${feb.oil_max_high_c.toFixed(1)} °C` : undefined,
+      max: 100,
+      limit: feb && { value: feb.oil_max_high_c, shown: feb.oil_max_high_c.toFixed(1) },
     },
     {
       key: "tank",
@@ -112,18 +111,16 @@ export function measured(facts: NonNullable<AlertDetail["facts"]>): Measured[] {
       value: facts.reservoirs_min_bar,
       shown: facts.reservoirs_min_bar.toFixed(2),
       unit: "bar",
-      scale: [4, 11],
-      usual: feb && [feb.reservoirs_min_low_bar, 11],
-      usualText: feb ? `${feb.reservoirs_min_low_bar.toFixed(2)} bar or more` : undefined,
+      max: 11,
+      limit: feb && { value: feb.reservoirs_min_low_bar, shown: feb.reservoirs_min_low_bar.toFixed(2) },
     },
   ];
 }
 
-/** Compares a value with February; the oil scale starts at 40 °C, but colder oil is not unusual. */
-export function compare({ key, value, usual }: Measured): { outside: boolean; short: string; text: string } {
-  if (!usual) return { outside: false, short: "Not compared", text: "Not compared with February" };
-  if (key !== "tank" && value > usual[1]) return { outside: true, short: "High", text: "Higher than in February" };
-  if (key === "tank" && value < usual[0]) return { outside: true, short: "Low", text: "Lower than in February" };
+export function compare({ key, value, limit }: Measured): { outside: boolean; short: string; text: string } {
+  if (!limit) return { outside: false, short: "Not compared", text: "Not compared with February" };
+  if (key !== "tank" && value > limit.value) return { outside: true, short: "High", text: "Higher than in February" };
+  if (key === "tank" && value < limit.value) return { outside: true, short: "Low", text: "Lower than in February" };
   return { outside: false, short: "Usual", text: "As in February" };
 }
 
