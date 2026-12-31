@@ -5,7 +5,7 @@ Measure again at the end of each milestone that adds a running part.
 
 ## M1 (2026-12-26)
 
-Machine: Windows 11, i5-1245U, 16 GB RAM. Development mode, as described in the README:
+Machine: Windows 11, i5-1245U, 16 GB RAM. Development mode, as described in `docs/development.md`:
 Postgres in Docker, `uvicorn --reload`, `next dev`. Measured after a few minutes of use (sign-in,
 users and audit pages), idle at the time of reading. Values are Windows working sets (Task
 Manager "memory") and `docker stats`; one reading, not an average.

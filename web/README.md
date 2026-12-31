@@ -1,7 +1,7 @@
 # ForgeSight web app
 
 Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui (Radix), Recharts.
-Setup and checks are in the [repository README](../README.md).
+Setup and checks are in [Development](../docs/development.md).
 
 - `src/app/globals.css`: design tokens (colour, type, radius, shadow, chart series).
 - `src/components/ui/`: shadcn/ui components, adjusted to the tokens.

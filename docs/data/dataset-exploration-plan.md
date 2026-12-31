@@ -54,6 +54,8 @@ The page numbers both of the first two rows "#1".
 - 2026-12-31 (M9): `experiments/story.ipynb` compares the window features of 15 July 2020, 14:30 to
   19:00 (the fourth reported leak) with February's, and draws the frozen test results. For display
   only: nothing on the test period was scored, chosen or tuned.
+- 2026-12-31 (M9): 1 to 15 July 2020 replayed into a separate throwaway copy of the app for the README
+  pictures and the demo video. For display only: nothing was chosen or tuned with it.
 
 ## Questions to answer
 Questions 1 to 4 are answered in `exploration-report.md`. Questions 5 and 6 wait for M3.
