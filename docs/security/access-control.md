@@ -44,9 +44,9 @@ The replayer has a separate service credential that can only publish events.
 - The ingest API accepts only an ingest key, never a user session.
 
 ## Implemented so far (M3)
-- `/alerts` lists only alerts of the caller's machines (all machines for admin), from each
-  machine's latest replay run. Filtering by a machine the caller may not see is a 404, audited
-  as `machine.view` denied.
+- `/alerts` lists only alerts of the caller's machines (all machines for admin), from the one
+  replay run of each machine that is shown (since M8: `docs/plans/m8.md`). Filtering by a machine
+  the caller may not see is a 404, audited as `machine.view` denied.
 - `/alerts/{id}` gives the same 404 for an unknown alert and one on another machine, audited as
   `alert.view` denied.
 - `alerts.acknowledge` (operator, engineer, admin) and `alerts.resolve` (engineer, admin) are
@@ -91,6 +91,19 @@ The replayer has a separate service credential that can only publish events.
 - Creating and changing a ticket is audited as `ticket.create` and `ticket.update`. An
   investigation has at most one ticket; a second one is refused (409, audited as failed). The
   application role may change only a ticket's status and priority, and may only add to its history.
+
+## Implemented so far (M8)
+- `GET /overview` counts only what the caller may open: alerts, investigations and tickets of
+  their machines. Without machines every count is zero.
+- `GET /detection/february` needs a session. It returns February's normal range from the model
+  files: the same for everyone, and nothing about a particular machine's present state.
+- Opening the start page is not audited, like the other lists; opening something refused still is.
+- `GET /machines/{id}/readings`, which a page asks once a second while readings arrive, checks the
+  session and the machine on every request, with the same 404 and audit entry as `/latest`.
+- Pages refresh themselves while their tab is visible, and that counts as use of the session: the
+  30 minutes start when the tab is left or closed. The limit of 8 hours holds in any case.
+- `app.cli demo` needs shell access, like the other commands. It creates its own ingest key and
+  revokes it when it ends, also after an error or Ctrl+C.
 
 ## Audit entry
 actor, actor type, action, resource type and id, outcome (allowed / denied / failed), timestamp (UTC),

@@ -25,8 +25,8 @@ Each part was tested once on data kept aside, under rules written beforehand.
 | Document search ([report](docs/ml/retrieval-report.md)) | Right section in the first three for 11 of 13 questions; 12 of 17 answer-or-refuse decisions right | A passage is a place to read, not proof. |
 | Explanations ([report](docs/ml/investigation-report.md)) | 115 of 115 sentences cited existing evidence; all important evidence cited in 8 of 10 cases | The model mostly repeats the facts and suggests an air leak in every case. Read the evidence first. |
 
-**Status:** M1 to M5 done. Next: polish of the screens (M8), then hardening, screenshots and a demo
-(M9). Kafka and LangGraph were considered and left out
+**Status:** M1 to M5 and M8 done. Next and last: hardening, screenshots and a demo (M9). Kafka and
+LangGraph were considered and left out
 ([ADR-0014](docs/decisions/ADR-0014-no-kafka-mcp-optional.md),
 [ADR-0015](docs/decisions/ADR-0015-no-langgraph.md)).
 
@@ -36,7 +36,9 @@ and Gama, UCI Machine Learning Repository, CC BY 4.0: one compressor of a metro 
 August 2020, readings about every 10 seconds. Limits that matter for any claim made here: about
 18% of the period has no data, only four failures are reported (all air leaks), the oil level
 signal's meaning is unconfirmed, and the current levels in the data description do not match the
-data. Details: [exploration report](docs/data/exploration-report.md).
+data. Details: [exploration report](docs/data/exploration-report.md). The dataset is downloaded, not
+part of this repository, except for two excerpts of one afternoon: averages for the sign-in page and
+2,772 unchanged rows for the demonstration below.
 
 ## Run it
 Needs Git and Docker Desktop. The app takes about 500 MB of RAM besides Docker itself.
@@ -50,6 +52,17 @@ docker compose exec api python -m app.cli import-documents    # the demonstratio
 
 Open http://localhost:3000 and sign in. The first build takes a few minutes. After changing code,
 run the `up` line again. `docker compose --profile app stop` stops everything and keeps the data.
+
+**Watch a real air leak.** Keep the start page open and run this; it needs no download:
+
+```bash
+docker compose exec api python -m app.cli demo
+```
+
+It replays the afternoon of 15 July 2020 in three and a half minutes. The compressor fills the air
+tank, stops, and fills it again. Then the leak begins: the compressor no longer stops, the tank no
+longer fills, and an alert appears. The replayed data is from 2020; nothing is connected to a real
+machine.
 
 **Optional, the language models.** Install [Ollama](https://ollama.com) (free, runs on your own
 machine, outside Docker) and pull two models:
@@ -65,7 +78,7 @@ shows its evidence without an explanation
 ([ADR-0013](docs/decisions/ADR-0013-local-language-model.md)). On Linux, Ollama must listen on an
 address Docker can reach (`OLLAMA_HOST`); with Docker Desktop on Windows it works as installed.
 
-**Replay the dataset.** Download it once with `experiments/download_metropt3.py`
+**Replay the whole dataset.** Download it once with `experiments/download_metropt3.py`
 ([experiments/README.md](experiments/README.md)), then create an ingest key. The key is shown once;
 keep it out of shell history files and the repository.
 
@@ -77,9 +90,10 @@ docker compose --profile app run --rm -v "./data:/srv/data:ro" -e FORGESIGHT_ING
 
 `--backfill` sends the whole dataset as fast as possible; `--speed 60` instead sends one dataset
 minute per real second. Each run gets a new `replay_run_id`. `--from` and `--to` choose dates
-(default: February to August 2020). The alert pages show the newest run. A lost or exposed key is
-revoked with `app.cli revoke-ingest-key replayer`; a revoked name stays on record for the audit log,
-so create the new key under a new name (for example `replayer-2`).
+(default: February to August 2020). The pages show the run that is receiving readings; when none is,
+the one that reaches furthest into the dataset. A lost or exposed key is revoked with
+`app.cli revoke-ingest-key replayer`; a revoked name stays on record for the audit log, so create the
+new key under a new name (for example `replayer-2`).
 
 ## Develop
 To change code with instant reload, run only the database in Docker and the rest directly. Needs
@@ -159,7 +173,8 @@ GitHub Actions runs all of these checks on every push and pull request
 - [System overview](docs/architecture/system-overview.md)
 - [Event contract](docs/architecture/event-contract.md)
 - [Dataset exploration plan](docs/data/dataset-exploration-plan.md) and [report](docs/data/exploration-report.md)
-- [M2 plan](docs/plans/m2.md), [M3 plan](docs/plans/m3.md), [M4 plan](docs/plans/m4.md) and [M5 plan](docs/plans/m5.md)
+- [M2 plan](docs/plans/m2.md), [M3 plan](docs/plans/m3.md), [M4 plan](docs/plans/m4.md),
+  [M5 plan](docs/plans/m5.md) and [M8 plan](docs/plans/m8.md) (look and wording of the screens)
 - [Evaluation protocol](docs/ml/evaluation-protocol.md), [validation report](docs/ml/validation-report.md)
   and [evaluation report](docs/ml/evaluation-report.md)
 - [Retrieval report](docs/ml/retrieval-report.md) (document search, M4) and

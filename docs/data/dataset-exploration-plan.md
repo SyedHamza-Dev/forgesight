@@ -41,6 +41,13 @@ The page numbers both of the first two rows "#1".
   readings, scores and earlier alerts around those alerts. A check just before only confirmed that
   each case's alert exists. No detector, threshold, prompt, model
   or check may change because of the results.
+- 2026-12-30 (M8): `experiments/export_login_excerpt.py` averaged 15 July 2020, 13:20 to 19:40 (the
+  fourth reported leak) into `web/src/app/login/leak-excerpt.json`, which the sign-in page
+  replays. For display only; nothing was chosen or tuned with it.
+- 2026-12-30 (M8): `experiments/export_demo_excerpt.py` copied the rows of 15 July 2020, 12:20 to
+  20:00 (2,772 readings, the same leak) unchanged into `backend/demo/leak-2020-07-15.csv`, which
+  `app.cli demo` replays. For display only; its alerts are the evaluated ones, and nothing was
+  chosen or tuned with it.
 
 ## Questions to answer
 Questions 1 to 4 are answered in `exploration-report.md`. Questions 5 and 6 wait for M3.

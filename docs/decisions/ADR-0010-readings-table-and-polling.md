@@ -25,3 +25,11 @@ the whole dataset is about 1.5 million. Time-series extensions (TimescaleDB) and
 - A chart query over the full dataset takes more than about a second, or more machines are added:
   consider a summary table per time bucket, or TimescaleDB with a new ADR.
 - Alerts (M3) need to reach a user within seconds: consider server-sent events for alerts only.
+
+**Update (M8, 2026-12-31).** While readings arrive, an open page now also asks once a second for the
+readings it does not have yet (`GET /machines/{id}/readings?after=`), so that the picture of the
+machine moves with them (`docs/plans/m8.md`). This is still polling, and the reasons above still
+hold: the worker stores what arrived about once a second, so a push channel would bring nothing
+sooner. One request takes about 20 ms (median of 40, laptop, 400,000 stored readings, while a
+replay runs). When no readings arrive, the page asks every 10 seconds as before. Reconsider when
+many people keep pages open at the same time.

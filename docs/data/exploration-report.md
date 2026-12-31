@@ -6,7 +6,8 @@ of 200,000 rows. Download: `experiments/download_metropt3.py`.
 ## Source and attribution
 Davari, N., Veloso, B., Ribeiro, R., & Gama, J. (2021). *MetroPT-3 Dataset*. UCI Machine Learning
 Repository. https://doi.org/10.24432/C5VW3R. License: CC BY 4.0. The data is not stored in this
-repository; the download script fetches it into the git-ignored `data/raw/`.
+repository, except a few averaged hours for the sign-in page (M8,
+`experiments/export_login_excerpt.py`); the download script fetches it into the git-ignored `data/raw/`.
 
 | File | Size | SHA-256 of the zip |
 |---|---|---|

@@ -16,6 +16,8 @@ Every milestone ends runnable, tested, and with its own frontend slice.
 | 9 | Hardening, portfolio material; Kubernetes optional | Screenshots, demo video | Public README is accurate |
 
 Order after M5: M8, then M9. Between M5 and M8 (2026-12-30) the whole app was put into Docker
-Compose, one command to start it; Ollama stays outside and optional.
+Compose, one command to start it; Ollama stays outside and optional. M8 (2026-12-30) redesigned
+every screen, and an open page now follows a replay as its readings arrive (`docs/plans/m8.md`).
+M9 is the last milestone.
 
 LangGraph was evaluated at M5 and is not used (ADR-0015).

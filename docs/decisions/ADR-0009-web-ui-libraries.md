@@ -26,4 +26,10 @@ documented and easy to explain. Accessible behaviour comes from Radix instead of
 - Jest or Vitest component tests: the risky parts are the flows across the web app and the API,
   which the Playwright tests cover. Unit tests are added where logic grows on its own.
 
+**Update (M8, 2026-12-30).** The screens were redesigned (`docs/plans/m8.md`) with the same
+libraries. The typeface is Archivo instead of IBM Plex, loaded through `next/font`: it comes in
+several widths, so headings and readouts can be set wider without a second typeface. The machine
+is our own SVG (`src/components/machine/`), drawn from the readings; the replay is one
+`requestAnimationFrame` loop. An animation library is still not needed.
+
 **Open.** A dark theme is not planned; the tokens allow it later.
