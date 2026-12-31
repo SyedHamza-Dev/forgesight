@@ -5,8 +5,7 @@ import { Suspense } from "react";
 
 import { AlertStatusBadge } from "@/components/alert-items";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { ChartCard } from "@/components/charts/chart-card";
-import { type Band, type Series, TimeSeriesChart } from "@/components/charts/time-series-chart";
+import type { Band } from "@/components/charts/time-series-chart";
 import { type Frame, framesFrom } from "@/components/machine/frames";
 import { type Chapter, MachineStage } from "@/components/machine/machine-stage";
 import { PageHeader, Section } from "@/components/page-header";
@@ -25,13 +24,12 @@ import {
   measured,
 } from "@/lib/alerts";
 import { EXPLANATION_STATUS } from "@/lib/investigations";
-import { MOTOR_CURRENT, OIL_TEMPERATURE } from "@/lib/sensors";
 import { NotFound, getCurrentUser, serverApi } from "@/lib/server/session";
 import type { AlertDetail, February, InvestigationSummary, SeriesResponse } from "@/lib/types";
 
-import { PRESSURE_SERIES, duration, toPoints } from "../../machines/[id]/trends";
 import { AlertActions, StartInvestigation } from "./actions";
 import { ModelEstimate } from "./estimate";
+import { Readings } from "./readings";
 
 export const metadata: Metadata = { title: "Alert" };
 
@@ -85,11 +83,11 @@ function chaptersOf(alert: AlertDetail, frames: Frame[], february: February | nu
   if (february) {
     const oil = crossing((f) => f.oilC > february.oil_max_high_c);
     if (oil) {
-      chapters.push({ t: oil, label: "Hot oil", text: `The oil passes ${february.oil_max_high_c.toFixed(0)} °C, hotter than in February.` });
+      chapters.push({ t: oil, label: "Hot oil", text: `The oil passes ${february.oil_max_high_c.toFixed(0)} °C, hotter than usual in February.` });
     }
     const tank = crossing((f) => f.tankBar < february.reservoirs_min_low_bar);
     if (tank) {
-      chapters.push({ t: tank, label: "Low tank", text: `The tank falls below ${february.reservoirs_min_low_bar.toFixed(1)} bar, lower than in February.` });
+      chapters.push({ t: tank, label: "Low tank", text: `The tank falls below ${february.reservoirs_min_low_bar.toFixed(1)} bar, lower than usual in February.` });
     }
   }
   return chapters.sort((a, b) => a.t - b.t);
@@ -108,45 +106,6 @@ function Unusualness({ alert }: { alert: AlertDetail }) {
         ))}
       </div>
     </Section>
-  );
-}
-
-function Readings({ series, bands }: { series: SeriesResponse; bands: Band[] }) {
-  const data = toPoints(series);
-  const bucket = duration(series.bucket_seconds);
-  return (
-    <div className="grid items-start gap-4 xl:grid-cols-3">
-      <ChartCard title="Pressure" unit="bar" series={PRESSURE_SERIES} data={data} digits={2}>
-        <TimeSeriesChart
-          data={data}
-          series={PRESSURE_SERIES}
-          unit="bar"
-          digits={2}
-          height={170}
-          bands={bands}
-          syncId="alert"
-          label={`Compressor (TP2) and reservoir pressure in bar around the alert, average per ${bucket}.`}
-        />
-      </ChartCard>
-      {[MOTOR_CURRENT, OIL_TEMPERATURE].map((m) => {
-        const lines: Series[] = [{ key: m.key, name: m.label, color: "var(--series-1)" }];
-        return (
-          <ChartCard key={m.key} title={m.label} unit={m.unit} series={lines} data={data} digits={m.digits} band>
-            <TimeSeriesChart
-              data={data}
-              series={lines}
-              unit={m.unit}
-              digits={m.digits}
-              height={170}
-              band
-              bands={bands}
-              syncId="alert"
-              label={`${m.label} in ${m.unit} around the alert, average and range per ${bucket}.`}
-            />
-          </ChartCard>
-        );
-      })}
-    </div>
   );
 }
 
@@ -274,19 +233,19 @@ async function AlertView({ id }: { id: number }) {
         title="Observed readings"
         description={
           series && frames.length
-            ? `One hour before the alert to one hour after. Lines are averages per ${duration(series.bucket_seconds)}; shading runs from the lowest to the highest reading.`
+            ? "One hour before the alert to one hour after. Yellow is the alert; the dashed line is February's limit."
             : undefined
         }
       >
         {series && frames.length ? (
-          <Readings series={series} bands={bands} />
+          <Readings alert={alert} series={series} bands={bands} />
         ) : (
           <p className="panel px-5 py-6 text-sm text-muted-foreground">
             The readings of this alert&rsquo;s replay run are not stored any more.
           </p>
         )}
       </Section>
-      <ModelEstimate alert={alert} bands={bands} />
+      <ModelEstimate alert={alert} series={frames.length ? series : null} bands={bands} />
     </div>
   );
 }

@@ -98,13 +98,19 @@ test("alerts: the detail separates readings, model estimate and review", async (
   await expect(unusual.getByText("An alert is a reason to look, not a confirmed fault.")).toBeVisible();
   const oil = unusual.getByRole("region", { name: "Hottest oil" });
   await expect(oil.getByText("150.0 °C")).toBeVisible();
-  await expect(oil.getByText("Higher than in February")).toBeVisible();
+  await expect(oil.getByText("Higher than normal")).toBeVisible();
   const load = unusual.getByRole("region", { name: "Time spent pumping" });
   await expect(load.getByText("0%", { exact: true })).toBeVisible();
-  await expect(load.getByText("As in February")).toBeVisible();
+  await expect(load.getByText("Normal", { exact: true })).toBeVisible();
 
   const readings = page.getByRole("region", { name: "Observed readings" });
   await expect(readings.getByRole("img", { name: /Oil temperature in °C around the alert/ })).toBeVisible();
+  // Every chart says what to see in it.
+  const oilChart = readings.getByRole("region", { name: "Oil temperature" });
+  await expect(oilChart.getByText(/^Up to 150\.0 °C\. Higher than normal: usually up to \d+\.\d °C in February\.$/)).toBeVisible();
+  await expect(oilChart.getByText(/^February's limit \d+\.\d$/)).toBeVisible();
+  await expect(readings.getByRole("region", { name: "Motor" }).getByText(/during the alert\.$|of the alert\.$/)).toBeVisible();
+  await expect(readings.getByRole("region", { name: "Air in the tank" }).getByText(/^Down to .* bar\. Normal: usually .* bar or more in February\.$/)).toBeVisible();
 
   // The scores are folded away, and say that they are estimates.
   const estimate = page.getByRole("region", { name: "Model estimate" });
@@ -116,6 +122,7 @@ test("alerts: the detail separates readings, model estimate and review", async (
   await estimate.getByText("For engineers").click();
   await expect(estimate.getByText(/by model detectors-v1, one score per 5-minute window/)).toBeVisible();
   await expect(estimate.getByRole("img", { name: /Rule baseline score per 5-minute window/ })).toBeVisible();
+  await expect(estimate.getByRole("img", { name: /Compressor \(TP2\) and air tank/ })).toBeVisible();
   const outside = estimate.getByRole("row").filter({ hasText: "Oil temperature, average" });
   await expect(outside.getByText("150.0 °C")).toBeVisible();
 });

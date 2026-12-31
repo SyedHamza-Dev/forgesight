@@ -49,14 +49,14 @@ function Ruler({ measured }: { measured: Measured }) {
   );
 }
 
-/** "Higher than in February, usually up to 13%". */
+/** "Higher than normal: usually up to 13% in February". */
 export function RangeVerdict({ measured }: { measured: Measured }) {
   const { outside, text } = compare(measured);
   const limit = measured.limit ? withUnit(measured.limit.shown, measured.unit) : null;
   return (
     <>
       <span className={cn("font-medium", outside ? "text-warning-text" : "text-foreground")}>{text}</span>
-      {limit ? `, usually ${measured.key === "tank" ? `${limit} or more` : `up to ${limit}`}` : null}
+      {limit ? `: usually ${measured.key === "tank" ? `${limit} or more` : `up to ${limit}`} in February` : null}
     </>
   );
 }

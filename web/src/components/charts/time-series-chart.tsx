@@ -83,10 +83,10 @@ export function TimeSeriesChart({
   const end = data[data.length - 1]?.t ?? 0;
   const keys = series.flatMap((s) => (band ? [s.key, minKey(s.key), maxKey(s.key)] : [s.key]));
   const values = data.flatMap((p) => keys.map((k) => p[k])).filter((v): v is number => v !== null && v !== undefined);
-  const y = niceScale(
-    domain?.[0] === "auto" || domain === undefined ? Math.min(...values) : domain[0],
-    domain?.[1] === "auto" || domain === undefined ? Math.max(...values) : domain[1],
-  );
+  // The threshold stays inside the axis, even when every value is far from it.
+  if (threshold && values.length) values.push(threshold.value);
+  const [low = "auto", high = "auto"] = domain ?? [];
+  const y = niceScale(low === "auto" ? Math.min(...values) : low, high === "auto" ? Math.max(...values) : high);
   const bandAt = (t: number) => bands.filter((b) => t >= b.from && t <= b.to).map((b) => b.label);
 
   return (

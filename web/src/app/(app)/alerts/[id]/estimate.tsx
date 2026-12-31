@@ -7,7 +7,9 @@ import { When } from "@/components/timestamp";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DETECTORS, alertHeadline, featureLabel, formatFeature, measured } from "@/lib/alerts";
-import type { AlertDetail, Detector } from "@/lib/types";
+import type { AlertDetail, Detector, SeriesResponse } from "@/lib/types";
+
+import { PressureChart } from "./readings";
 
 const WINDOW = 5 * 60_000;
 
@@ -29,10 +31,6 @@ function scorePoints(alert: AlertDetail): Point[] {
 function ScoreChart({ detector, alert, data, bands }: { detector: Detector; alert: AlertDetail; data: Point[]; bands: Band[] }) {
   const threshold = alert.thresholds[detector];
   const series: Series[] = [{ key: detector, name: `${DETECTORS[detector].label} score`, color: "var(--series-1)" }];
-  // Keep the threshold line inside the axis even when every score is far below it.
-  const values = data.map((p) => p[detector]).filter((v): v is number => typeof v === "number");
-  const domain: [number, number] | undefined =
-    threshold === undefined ? undefined : [Math.min(...values, threshold), Math.max(...values, threshold)];
   return (
     <ChartCard
       title={`${DETECTORS[detector].label} score`}
@@ -49,7 +47,6 @@ function ScoreChart({ detector, alert, data, bands }: { detector: Detector; aler
         unit=""
         digits={3}
         height={170}
-        domain={domain}
         threshold={threshold === undefined ? undefined : { value: threshold, label: "Threshold" }}
         bands={bands}
         syncId="alert"
@@ -116,7 +113,16 @@ function OutsideEnvelope({ alert }: { alert: AlertDetail }) {
 }
 
 /** Why the detectors raised the alert: in words first, the scores for engineers. */
-export function ModelEstimate({ alert, bands }: { alert: AlertDetail; bands: Band[] }) {
+export function ModelEstimate({
+  alert,
+  series,
+  bands,
+}: {
+  alert: AlertDetail;
+  /** Null when the readings are not stored any more. */
+  series: SeriesResponse | null;
+  bands: Band[];
+}) {
   const scores = scorePoints(alert);
   const detectors = (Object.keys(DETECTORS) as Detector[]).filter((d) =>
     d === "rule_baseline" ? true : alert.windows.some((w) => w.forest_score !== null),
@@ -144,7 +150,7 @@ export function ModelEstimate({ alert, bands }: { alert: AlertDetail; bands: Ban
           <p className="text-xs text-muted-foreground">Black line: February&rsquo;s limit</p>
         </div>
       ) : null}
-      <InnerFold title="For engineers" summary="The scores over time, and every value outside February's range.">
+      <InnerFold title="For engineers" summary="The scores over time, the compressor's pressure, and every value outside February's range.">
         <p className="text-meta text-muted-foreground">
           {DETECTORS[alert.detector].label} scored <span className="numeric">{formatValue(alert.peak_score, 3)}</span> at
           its highest; from <span className="numeric">{formatValue(alert.threshold, 3)}</span>, the dashed line, a score
@@ -159,6 +165,7 @@ export function ModelEstimate({ alert, bands }: { alert: AlertDetail; bands: Ban
         ) : (
           <p className="text-sm text-muted-foreground">No window scores are stored for this alert.</p>
         )}
+        {series ? <PressureChart series={series} bands={bands} /> : null}
         <OutsideEnvelope alert={alert} />
         <p className="text-xs text-muted-foreground">
           Replay run <span className="code whitespace-nowrap">{alert.replay_run_id}</span>

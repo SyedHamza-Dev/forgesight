@@ -120,9 +120,9 @@ export function measured(facts: NonNullable<AlertDetail["facts"]>): Measured[] {
 
 export function compare({ key, value, limit }: Measured): { outside: boolean; short: string; text: string } {
   if (!limit) return { outside: false, short: "Not compared", text: "Not compared with February" };
-  if (key !== "tank" && value > limit.value) return { outside: true, short: "High", text: "Higher than in February" };
-  if (key === "tank" && value < limit.value) return { outside: true, short: "Low", text: "Lower than in February" };
-  return { outside: false, short: "Usual", text: "As in February" };
+  if (key !== "tank" && value > limit.value) return { outside: true, short: "High", text: "Higher than normal" };
+  if (key === "tank" && value < limit.value) return { outside: true, short: "Low", text: "Lower than normal" };
+  return { outside: false, short: "Usual", text: "Normal" };
 }
 
 /** The review by people; whether the alert itself is still going on is shown apart. */

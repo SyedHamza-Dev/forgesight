@@ -15,6 +15,7 @@ export function ChartCard({
   title,
   unit,
   meta,
+  lead,
   series,
   data,
   digits = 1,
@@ -25,6 +26,8 @@ export function ChartCard({
   title: string;
   unit: string;
   meta?: ReactNode;
+  /** What to see in the chart, before it. */
+  lead?: ReactNode;
   series: Series[];
   data: Point[];
   digits?: number;
@@ -77,6 +80,8 @@ export function ChartCard({
           </div>
         </div>
       </header>
+      {/* Two lines in a row of three, so the charts stand level. */}
+      {lead ? <p className="px-5 pb-3 text-meta text-pretty xl:min-h-13">{lead}</p> : null}
 
       {view === "chart" ? (
         <div className="px-2 pb-3">{children}</div>
