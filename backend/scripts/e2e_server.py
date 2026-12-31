@@ -43,9 +43,9 @@ PORT = 8001
 # Test-only accounts, also listed in web/e2e/helpers.ts.
 PASSWORD = "e2e-password-123"
 USERS = [
-    ("admin@example.com", "Ayesha Admin", "admin"),
-    ("operator@example.com", "Omar Operator", "operator"),
-    ("engineer@example.com", "Esha Engineer", "engineer"),
+    ("admin@example.com", "Test Admin", "admin"),
+    ("operator@example.com", "Test Operator", "operator"),
+    ("engineer@example.com", "Test Engineer", "engineer"),
 ]
 MACHINE = "compressor-001"
 ARRIVING_RUN = uuid.UUID("a77171e5-0000-4000-8000-000000000001")  # the run `arrive` adds to

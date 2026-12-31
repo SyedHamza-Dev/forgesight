@@ -134,9 +134,9 @@ test("alerts: an admin acknowledges, then resolves with an outcome and a note", 
   await page.getByRole("button", { name: "Acknowledge" }).click();
   await expect(page.getByText("Alert acknowledged")).toBeVisible();
   const review = page.getByRole("region", { name: "Review" });
-  await expect(review.getByText("Acknowledged by Ayesha Admin")).toBeVisible();
+  await expect(review.getByText("Acknowledged by Test Admin")).toBeVisible();
   // Beside the headline too, with the day.
-  await expect(page.getByText(/^Acknowledged by Ayesha Admin, \d+ \w+ \d{4}$/)).toBeVisible();
+  await expect(page.getByText(/^Acknowledged by Test Admin, \d+ \w+ \d{4}$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Acknowledge" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Resolve" }).click();
@@ -152,8 +152,8 @@ test("alerts: an admin acknowledges, then resolves with an outcome and a note", 
   await expect(dialog).toHaveCount(0);
   await expect(review.getByText("No fault found")).toBeVisible();
   await expect(review.getByText("Test data: the oil reading was set to 150 °C on purpose.")).toBeVisible();
-  await expect(review.getByText("Resolved by Ayesha Admin")).toBeVisible();
-  await expect(page.getByText(/^Resolved by Ayesha Admin, \d+ \w+ \d{4}$/)).toBeVisible();
+  await expect(review.getByText("Resolved by Test Admin")).toBeVisible();
+  await expect(page.getByText(/^Resolved by Test Admin, \d+ \w+ \d{4}$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Resolve" })).toHaveCount(0);
 
   await page.goto("/alerts?status=resolved");
@@ -179,7 +179,7 @@ test("alerts: an operator sees only assigned machines' alerts and cannot resolve
   try {
     await operator.goto(alertPath ?? "/alerts");
     await operator.getByRole("button", { name: "Acknowledge" }).click();
-    await expect(operator.getByRole("region", { name: "Review" }).getByText("Acknowledged by Omar Operator")).toBeVisible();
+    await expect(operator.getByRole("region", { name: "Review" }).getByText("Acknowledged by Test Operator")).toBeVisible();
     await expect(operator.getByRole("button", { name: "Resolve" })).toHaveCount(0);
     await expect(operator.getByRole("button", { name: "Start investigation" })).toHaveCount(0);
     // The API refuses a resolve from an operator even without the form.
@@ -207,12 +207,12 @@ test("investigations: an admin starts one from an alert and reads the checked ex
   await page.getByRole("button", { name: "Start investigation" }).click();
 
   await expect(page.getByRole("heading", { level: 1, name: QUESTION })).toBeVisible();
-  await expect(page.getByText(/^Investigation \d+, started by Ayesha Admin/)).toBeVisible();
+  await expect(page.getByText(/^Investigation \d+, started by Test Admin/)).toBeVisible();
 
   // An earlier test resolved the alert: what a person found answers the question.
   const answer = page.getByRole("region", { name: "Answer" });
   await expect(answer.getByRole("heading", { name: "No fault found" })).toBeVisible();
-  await expect(answer.getByText(/^Answered by Ayesha Admin/)).toBeVisible();
+  await expect(answer.getByText(/^Answered by Test Admin/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Resolve the alert" })).toHaveCount(0);
 
   // What was measured is there at once, and so is what could not be collected.
@@ -309,7 +309,7 @@ test("tickets: an admin creates one from an investigation and changes its status
   await expect(status.getByRole("button", { name: "Open" })).toHaveAttribute("aria-pressed", "true");
   await status.getByRole("button", { name: "In progress" }).click();
   await expect(history.getByText("Status changed from Open to In progress")).toBeVisible();
-  await expect(history.getByText("Ayesha Admin")).toHaveCount(2);
+  await expect(history.getByText("Test Admin")).toHaveCount(2);
   await expect(status.getByRole("button", { name: "In progress" })).toHaveAttribute("aria-pressed", "true");
 
   // The investigation now links to its ticket instead of offering a second one.

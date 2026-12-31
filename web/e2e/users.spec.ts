@@ -5,7 +5,7 @@ import { ADMIN, OPERATOR, PASSWORD, signIn } from "./helpers";
 // Later steps change the user created in the first one.
 test.describe.configure({ mode: "serial" });
 
-const NEW = { name: "Bina Rahman", email: "bina@example.com" };
+const NEW = { name: "New Colleague", email: "colleague@example.com" };
 
 test.beforeEach(async ({ page }) => {
   await signIn(page, ADMIN.email, "/admin/users");

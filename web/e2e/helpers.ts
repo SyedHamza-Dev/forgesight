@@ -2,9 +2,9 @@ import type { Page } from "@playwright/test";
 
 // Created by backend/scripts/e2e_server.py in the throwaway database.
 export const PASSWORD = "e2e-password-123";
-export const ADMIN = { email: "admin@example.com", name: "Ayesha Admin" };
-export const OPERATOR = { email: "operator@example.com", name: "Omar Operator" };
-export const ENGINEER = { email: "engineer@example.com", name: "Esha Engineer" };
+export const ADMIN = { email: "admin@example.com", name: "Test Admin" };
+export const OPERATOR = { email: "operator@example.com", name: "Test Operator" };
+export const ENGINEER = { email: "engineer@example.com", name: "Test Engineer" };
 
 export async function fillLogin(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel("Email").fill(email);
