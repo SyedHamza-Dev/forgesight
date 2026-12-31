@@ -197,8 +197,10 @@ export function useReplay(
     let handle = 0;
     let before = performance.now();
     const frame = (now: number) => {
-      // A tab that was hidden continues where it was instead of jumping ahead.
-      tick(Math.min(now - before, 250));
+      // A frame is stamped with the time it began, which can lie just before the click that
+      // started this: time must not run backwards then. And a tab that was hidden continues where
+      // it was instead of jumping ahead.
+      tick(Math.min(Math.max(now - before, 0), 250));
       before = now;
       handle = requestAnimationFrame(frame);
     };

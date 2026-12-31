@@ -28,6 +28,27 @@ test("overview: says that nothing needs attention, and shows the machine", async
   await expect(page).toHaveURL("/machines/compressor-001");
 });
 
+test("overview: the last hour plays again whenever it is asked for", async ({ page }) => {
+  // A browser stamps a frame with the time it began, sometimes just before the click that started
+  // the replay. Here always: time must not run backwards then, or the replay stops at once.
+  await page.addInitScript(() => {
+    const request = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => request((now) => callback(now - 100));
+  });
+  await signIn(page, ADMIN.email);
+  const stage = page.getByRole("region", { name: "Air compressor (MetroPT-3)" });
+  const time = stage.getByRole("slider", { name: "Time in the replay" });
+  // It begins at 23:59 and rests at 00:04, so in between it is moving.
+  const moving = /^1 Feb 2020, 00:0[0-3]\./;
+  // Once by itself, then on request.
+  await expect(time).toHaveAttribute("aria-valuetext", moving);
+  for (let round = 0; round < 2; round++) {
+    await time.press("End");
+    await stage.getByRole("button", { name: "Play the last hour" }).click();
+    await expect(time).toHaveAttribute("aria-valuetext", moving);
+  }
+});
+
 test("overview: with reduced motion nothing plays by itself", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await signIn(page, ADMIN.email);
