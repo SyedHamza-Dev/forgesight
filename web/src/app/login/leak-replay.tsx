@@ -50,12 +50,13 @@ export function LeakReplay({ className }: { className?: string }) {
       frames={FRAMES}
       chapters={CHAPTERS}
       shade={[LEAK]}
+      ambient
       autoPlay
       loop
       seconds={26}
       // Without motion: the moment that explains the most, a hot compressor and a low tank.
       rest={at(18, 20)}
-      playLabel="Play the replay"
+      playLabel="Play the animation"
       className={className}
     />
   );

@@ -23,8 +23,8 @@ export default function LoginPage() {
       <section className="glass flex flex-col gap-6 px-5 pt-5 pb-7 sm:px-8 sm:pt-8 lg:col-start-1 lg:row-start-1 lg:gap-9 lg:bg-transparent lg:bg-none lg:pb-0 xl:px-14 xl:pt-10 short:gap-4 short:pt-6">
         <Wordmark />
         <div className="@container animate-rise space-y-3">
-          <h1 className="display text-[1.875rem] leading-[1.08] font-semibold sm:text-[min(5.9cqw,3.25rem)] short:text-[2.25rem]">
-            When a compressor acts strange, <span className="sm:block">find out why.</span>
+          <h1 className="display text-[1.875rem] leading-[1.08] font-semibold sm:text-[min(5.9cqw,3.25rem)] short:text-[min(4.1cqw,2.25rem)]">
+            When a compressor acts strange, <span className="sm:block short:inline">find out why.</span>
           </h1>
           <p className="max-w-[70ch] text-base text-pretty text-stage-muted">
             ForgeSight replays sensor data from a metro train&rsquo;s air compressor, points out what is unusual
@@ -46,7 +46,7 @@ export default function LoginPage() {
       </section>
 
       <section className="glass flex flex-col gap-6 px-5 py-8 sm:px-8 lg:col-start-1 lg:row-start-2 lg:justify-end lg:bg-transparent lg:bg-none xl:px-14 xl:pb-10 short:gap-3 short:pt-2 short:pb-4">
-        <LeakReplay className="animate-rise [animation-delay:120ms] short:max-w-[46rem]" />
+        <LeakReplay className="animate-rise [animation-delay:120ms] short:max-w-[clamp(42rem,(100dvh-25rem)*3.74,46rem)]" />
         <p className="text-xs text-stage-muted">
           A real event: the air leak reported on 15 July 2020 in the public{" "}
           <a href={DATASET_URL} className="underline underline-offset-2 hover:text-stage-foreground" target="_blank" rel="noreferrer">

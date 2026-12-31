@@ -27,7 +27,7 @@ const MIN_LABEL_GAP = 9;
 /**
  * The replay's timeline: tank pressure as a line, and under it a bar wherever the compressor
  * was pumping. Stripes are a machine that rests between runs; a solid bar is one that never
- * stops. The whole strip is a slider over dataset time.
+ * stops. With `onSeek` the whole strip is a slider over dataset time; without it, only a picture.
  */
 export function StageStrip({
   frames,
@@ -42,7 +42,7 @@ export function StageStrip({
   chapters: Chapter[];
   shade: Shade[];
   valueText: string;
-  onSeek: (t: number) => void;
+  onSeek?: (t: number) => void;
 }) {
   const id = useId();
   const start = frames[0].t;
@@ -70,7 +70,7 @@ export function StageStrip({
       Home: 0,
       End: frames.length - 1,
     };
-    if (!(event.key in targets)) return;
+    if (!onSeek || !(event.key in targets)) return;
     event.preventDefault();
     onSeek(frames[Math.min(frames.length - 1, Math.max(0, targets[event.key]))].t);
   }
@@ -142,24 +142,30 @@ export function StageStrip({
         ))}
         <div aria-hidden className="absolute -inset-y-1 w-px bg-stage-foreground/80" style={{ left: `${now}%` }}>
           <span
-            className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-stage-foreground ring-4 ring-stage-foreground/20"
+            className={cn(
+              "absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-stage-foreground",
+              // A ring says "take me and drag me".
+              onSeek ? "size-2.5 ring-4 ring-stage-foreground/20" : "size-2",
+            )}
             style={{ top: `${4 + (HEIGHT / 56) * 56 * (1 - (current.tankBar - low) / (high - low))}px` }}
           />
         </div>
-        <input
-          type="range"
-          aria-label="Time in the replay"
-          aria-valuetext={valueText}
-          min={start}
-          max={end}
-          step={1000}
-          value={current.t}
-          onChange={(event) => onSeek(Number(event.target.value))}
-          onKeyDown={onKeyDown}
-          className="absolute -inset-y-1 left-0 h-16 w-full cursor-pointer opacity-0"
-        />
+        {onSeek ? (
+          <input
+            type="range"
+            aria-label="Time in the replay"
+            aria-valuetext={valueText}
+            min={start}
+            max={end}
+            step={1000}
+            value={current.t}
+            onChange={(event) => onSeek(Number(event.target.value))}
+            onKeyDown={onKeyDown}
+            className="absolute -inset-y-1 left-0 h-16 w-full cursor-pointer opacity-0"
+          />
+        ) : null}
       </div>
-      <div className="mt-1.5 flex justify-between text-xs text-stage-muted numeric" aria-hidden>
+      <div className={cn("mt-1.5 flex justify-between text-xs text-stage-muted numeric", !onSeek && "short:hidden")} aria-hidden>
         <span>{formatClock(start)}</span>
         <span className="hidden @lg:inline">Line: tank pressure. Bar: compressor pumping.</span>
         <span>{formatClock(end)}</span>

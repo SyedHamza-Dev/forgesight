@@ -8,12 +8,27 @@ test("the sign-in page says what this is, and that the data is historical", asyn
   await expect(page.getByRole("note").filter({ hasText: "Not live equipment." })).toBeVisible();
   await expect(page.getByRole("link", { name: "MetroPT-3 dataset" })).toBeVisible();
 
-  // The real leak replays by itself; it can be paused and moved.
-  await page.getByRole("button", { name: "Pause the replay" }).click();
-  await expect(page.getByRole("button", { name: "Play the replay" })).toBeVisible();
-  const time = page.getByRole("slider", { name: "Time in the replay" });
-  await time.press("Home");
-  await expect(time).toHaveAttribute("aria-valuetext", /^15 Jul 2020, \d\d:\d\d\. .+, oil \d+ °C, air tank \d+\.\d bar\.$/);
+  // The real leak plays by itself, as an animation: nothing to click or drag. Only the keyboard finds a way to stop it.
+  await expect(page.getByRole("slider")).toHaveCount(0);
+  const clock = page.getByText(/^1[3-9]:\d\d$/).first();
+  const before = await clock.textContent();
+  await expect(clock).not.toHaveText(before!);
+  const pause = page.getByRole("button", { name: "Pause the animation" });
+  expect((await pause.boundingBox())!.width).toBeLessThanOrEqual(1);
+  await pause.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Play the animation" })).toBeFocused();
+  const stopped = await clock.textContent();
+  await page.waitForTimeout(1000);
+  await expect(clock).toHaveText(stopped!);
+});
+
+test("the sign-in page fits a small laptop's window without scrolling", async ({ page }) => {
+  // 1920 x 1080 at 150%, less what the browser takes.
+  await page.setViewportSize({ width: 1280, height: 588 });
+  await page.goto("/login?expired=1");
+  await page.getByText("Your session ended.").waitFor();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
 });
 
 test("a protected page sends you to sign-in and back", async ({ page }) => {

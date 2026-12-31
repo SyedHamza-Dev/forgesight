@@ -245,6 +245,9 @@ type StageProps = {
   playLabel?: string;
   /** Said while it plays, when there are no chapters: what is being shown. */
   playing?: string;
+  /** An animation to look at, not a player: no button and no slider. Only the keyboard finds a way
+   * to stop it, because whoever is disturbed by movement must be able to. */
+  ambient?: boolean;
   /** Shown above the picture. */
   children?: ReactNode;
   className?: string;
@@ -289,6 +292,7 @@ export function StageView({
   receiving = false,
   playLabel = "Play",
   playing: playingText,
+  ambient = false,
   children,
   className,
 }: StageProps & {
@@ -303,7 +307,7 @@ export function StageView({
 }) {
   const { frames, index, atRest, following, playing, toggle, seek, release } = replay;
   const live = receiving && atRest;
-  const press = playing ? "Pause the replay" : receiving ? "Continue the replay" : playLabel;
+  const press = playing ? (ambient ? "Pause the animation" : "Pause the replay") : receiving ? "Continue the replay" : playLabel;
   const frame = frames[index];
   const activity = activityOf(frame);
   const trend = tankTrend(frames, index);
@@ -319,14 +323,32 @@ export function StageView({
     <>
       <Vital label="Compressor" value={ACTIVITY[activity].label} hot={hot.activity} className="@2xl:absolute @2xl:top-[4%] @2xl:left-[3%]" />
       <Vital label="Oil" value={fixed(frame.oilC, 0)} unit="°C" hot={hot.oil} className="@2xl:absolute @2xl:top-[-7%] @2xl:left-[29.5%]" />
-      <Vital label="Air tank" value={fixed(frame.tankBar, 1)} unit="bar" hot={hot.tank} className="@2xl:absolute @2xl:top-[4%] @2xl:left-[82%]">
+      <Vital label="Air tank" value={fixed(frame.tankBar, 1)} unit="bar" hot={hot.tank} className="@2xl:absolute @2xl:top-[-7%] @2xl:left-[82%]">
         <Trend trend={trend} />
       </Vital>
     </>
   );
 
+  const clock = (
+    <div className="w-19 shrink-0">
+      <p className="display numeric text-xl leading-6 font-semibold">{formatClock(frame.t)}</p>
+      <p className="numeric text-xs text-stage-muted">{formatDay(frame.t)}</p>
+    </div>
+  );
+  const strip = (
+    <StageStrip
+      // While following, the line ends where the picture is.
+      frames={following ? frames.slice(0, index + 1) : frames}
+      current={frame}
+      chapters={chapters}
+      shade={shade}
+      valueText={`${formatDay(frame.t)}, ${formatClock(frame.t)}. ${ACTIVITY[activity].label}, oil ${fixed(frame.oilC, 0)} °C, air tank ${fixed(frame.tankBar, 1)} bar${trend ? `, ${TREND[trend].label.toLowerCase()}` : ""}.`}
+      onSeek={ambient ? undefined : seek}
+    />
+  );
+
   return (
-    <div className={cn("@container", className)}>
+    <div className={cn("@container relative", className)}>
       {children}
       <div className="relative @2xl:pt-6">
         <div className="relative">
@@ -344,7 +366,7 @@ export function StageView({
             moving={playing || live}
             highlight={part}
           />
-          {(Object.keys(PARTS) as Part[]).map((name) => {
+          {(ambient ? [] : (Object.keys(PARTS) as Part[])).map((name) => {
             const [left, top, width, height] = PARTS[name].box;
             return (
               <div
@@ -374,52 +396,59 @@ export function StageView({
         </dl>
       </div>
 
-      <div className="mt-4 flex min-h-10 items-start justify-between gap-4 @2xl:min-h-7">
-        <p className="text-sm text-pretty text-stage-foreground/90 @3xl:text-base">{caption}</p>
-        {receiving && !atRest ? (
-          <button
-            type="button"
-            onClick={release}
-            className="flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 text-xs font-medium whitespace-nowrap transition-colors outline-none hover:bg-white/20 focus-visible:ring-3 focus-visible:ring-air/60"
-          >
-            Newest reading <ArrowRightToLine className="size-3.5" aria-hidden />
-          </button>
-        ) : null}
-      </div>
-
-      <div className="mt-4 flex items-center gap-4">
-        {live ? (
-          // What arrives cannot be stopped, so there is no button: only the dot of "Receiving readings".
-          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full ring-1 ring-stage-line">
-            <span className="size-2.5 animate-beat rounded-full bg-ok text-ok" />
-          </span>
-        ) : (
+      {ambient ? (
+        <>
+          {/* Room for the longest sentence, so that nothing below moves when it changes. */}
+          <div className="mt-4 flex min-h-15 items-start gap-4 @2xl:min-h-10 @2xl:items-center short:mt-2">
+            {clock}
+            <p className="text-sm text-pretty text-stage-foreground/90 @3xl:text-base">{caption}</p>
+          </div>
+          <div className="mt-4 short:mt-2">{strip}</div>
           <button
             type="button"
             onClick={toggle}
-            aria-label={press}
-            title={press}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-stage-foreground text-stage transition-transform duration-150 outline-none hover:scale-105 focus-visible:ring-3 focus-visible:ring-air/70 active:scale-95"
+            className="sr-only rounded-full bg-stage-foreground text-xs font-medium text-stage outline-none focus-visible:not-sr-only focus-visible:absolute focus-visible:top-0 focus-visible:left-0 focus-visible:px-3 focus-visible:py-1.5 focus-visible:ring-3 focus-visible:ring-air/70"
           >
-            {playing ? <Pause className="size-4.5 fill-current" aria-hidden /> : <Play className="ml-0.5 size-4.5 fill-current" aria-hidden />}
+            {press}
           </button>
-        )}
-        <div className="w-19 shrink-0">
-          <p className="display numeric text-xl leading-6 font-semibold">{formatClock(frame.t)}</p>
-          <p className="numeric text-xs text-stage-muted">{formatDay(frame.t)}</p>
-        </div>
-        <div className="min-w-0 flex-1">
-          <StageStrip
-            // While following, the line ends where the picture is.
-            frames={following ? frames.slice(0, index + 1) : frames}
-            current={frame}
-            chapters={chapters}
-            shade={shade}
-            valueText={`${formatDay(frame.t)}, ${formatClock(frame.t)}. ${ACTIVITY[activity].label}, oil ${fixed(frame.oilC, 0)} °C, air tank ${fixed(frame.tankBar, 1)} bar${trend ? `, ${TREND[trend].label.toLowerCase()}` : ""}.`}
-            onSeek={seek}
-          />
-        </div>
-      </div>
+        </>
+      ) : (
+        <>
+          <div className="mt-4 flex min-h-10 items-start justify-between gap-4 @2xl:min-h-7">
+            <p className="text-sm text-pretty text-stage-foreground/90 @3xl:text-base">{caption}</p>
+            {receiving && !atRest ? (
+              <button
+                type="button"
+                onClick={release}
+                className="flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 text-xs font-medium whitespace-nowrap transition-colors outline-none hover:bg-white/20 focus-visible:ring-3 focus-visible:ring-air/60"
+              >
+                Newest reading <ArrowRightToLine className="size-3.5" aria-hidden />
+              </button>
+            ) : null}
+          </div>
+
+          <div className="mt-4 flex items-center gap-4">
+            {live ? (
+              // What arrives cannot be stopped, so there is no button: only the dot of "Receiving readings".
+              <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full ring-1 ring-stage-line">
+                <span className="size-2.5 animate-beat rounded-full bg-ok text-ok" />
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={toggle}
+                aria-label={press}
+                title={press}
+                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-stage-foreground text-stage transition-transform duration-150 outline-none hover:scale-105 focus-visible:ring-3 focus-visible:ring-air/70 active:scale-95"
+              >
+                {playing ? <Pause className="size-4.5 fill-current" aria-hidden /> : <Play className="ml-0.5 size-4.5 fill-current" aria-hidden />}
+              </button>
+            )}
+            {clock}
+            <div className="min-w-0 flex-1">{strip}</div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
