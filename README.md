@@ -157,7 +157,7 @@ unchanged rows for the demonstration.
   [decision records](docs/decisions/), [resource usage](docs/operations/resource-usage.md)
 - **Data and evaluation:** [exploration plan](docs/data/dataset-exploration-plan.md),
   [protocol](docs/ml/evaluation-protocol.md), [validation report](docs/ml/validation-report.md) and the
-  three reports above
+  three reports above; [commit numbers](docs/ml/commits.md) they name
 - **Security:** [threat model](docs/security/threat-model.md),
   [access control](docs/security/access-control.md),
   [regulatory notes](docs/security/regulatory-notes.md)
