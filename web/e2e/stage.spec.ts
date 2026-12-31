@@ -8,8 +8,9 @@ import { ADMIN, signIn } from "./helpers";
 // Several steps wait for the page's own clock, up to ten seconds each.
 test.describe.configure({ mode: "serial", timeout: 60_000 });
 
-/** The next minutes of one replay run, from 06:00: pumping while the tank rises to `bar`, resting while it falls. */
-const arrive = (minutes: number, bar: number) => e2eServer("arrive", minutes, bar);
+/** The next minutes of one replay run, from 06:00: pumping while the tank rises to `bar`, resting while it falls.
+ * `missing` minutes before them have no readings. */
+const arrive = (minutes: number, bar: number, missing = 0) => e2eServer("arrive", minutes, bar, missing);
 
 const overviewStage = (page: Page) => page.getByRole("region", { name: "Air compressor (MetroPT-3)" });
 const timeOf = (stage: Locator) => stage.getByRole("slider", { name: "Time in the replay" });
@@ -157,4 +158,23 @@ test("stage: without new readings the machine stands still", async ({ page }) =>
 
   await stage.getByRole("button", { name: "Play the last 6 hours" }).click();
   await expect.poll(() => moving(page)).toBeGreaterThan(0);
+});
+
+test("stage: a stretch without readings says so", async ({ page }) => {
+  arrive(5, 9.5);
+  await signIn(page, ADMIN.email);
+  const stage = overviewStage(page);
+  const missing = stage.getByText("No readings", { exact: true });
+  await expect(timeOf(stage)).toBeVisible();
+  await expect(missing).toHaveCount(0);
+
+  arrive(5, 8.4, 30);
+  e2eServer("quiet"); // at rest again, for the files that follow
+  await page.reload();
+  await expect(missing).toBeVisible();
+  // Nor is anything drawn there: the bar of a compressor that was pumping ends before it.
+  const label = await missing.boundingBox();
+  const bars = await stage.locator('svg[preserveAspectRatio="none"] path').nth(2).boundingBox();
+  expect(bars!.width).toBeGreaterThan(0);
+  expect(bars!.x + bars!.width).toBeLessThan(label!.x);
 });

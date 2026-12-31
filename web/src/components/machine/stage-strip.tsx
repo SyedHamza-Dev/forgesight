@@ -58,7 +58,7 @@ export function StageStrip({
   const end = frames[frames.length - 1].t;
   const at = (t: number) => ((t - start) / Math.max(end - start, 1)) * 100;
 
-  const { line, area, pumping, low, high } = useMemo(() => {
+  const { line, area, pumping, gaps, low, high } = useMemo(() => {
     const values = frames.map((f) => f.tankBar);
     const low = Math.min(...values) - 0.3;
     const high = Math.max(...values) + 0.3;
@@ -66,18 +66,27 @@ export function StageStrip({
     const y = (bar: number) => (HEIGHT - ((bar - low) / (high - low)) * HEIGHT).toFixed(1);
     const lines = runs(frames).map((run) => run.map((f, i) => `${i ? "L" : "M"}${x(f.t)} ${y(f.tankBar)}`).join(""));
     let bars = "";
-    let from: number | null = null;
-    frames.forEach((frame, i) => {
-      const on = frame.load >= 0.5 && !frame.afterGap;
-      if (on && from === null) from = frame.t;
-      if (from !== null && (!on || i === frames.length - 1)) {
-        bars += `M${x(from)} 50H${x(frame.t)}V56H${x(from)}Z`;
-        from = null;
-      }
+    for (const run of runs(frames)) {
+      let from: number | null = null;
+      run.forEach((frame, i) => {
+        const on = frame.load >= 0.5;
+        if (on && from === null) from = frame.t;
+        if (from !== null && (!on || i === run.length - 1)) {
+          bars += `M${x(from)} 50H${x(frame.t)}V56H${x(from)}Z`;
+          from = null;
+        }
+      });
+    }
+    // The line stops where nothing was recorded. Unmarked, that looks like a mistake.
+    const gaps = frames.flatMap((frame, i) => {
+      if (i === 0 || !frame.afterGap) return [];
+      const left = Number(x(frames[i - 1].t)) / 10;
+      return [{ key: frame.t, place: { left: `${left}%`, width: `${Number(x(frame.t)) / 10 - left}%` } }];
     });
     return {
       low,
       high,
+      gaps,
       line: lines.join(""),
       area: runs(frames)
         .map((run, i) => `${lines[i]}L${x(run[run.length - 1].t)} ${HEIGHT}L${x(run[0].t)} ${HEIGHT}Z`)
@@ -164,6 +173,18 @@ export function StageStrip({
             className="absolute -inset-y-1 rounded-xs border-t-2 border-ember bg-ember/12"
             style={period.place}
           />
+        ))}
+        {gaps.map((gap) => (
+          <div
+            key={gap.key}
+            aria-hidden
+            className="@container absolute inset-y-0 bg-[repeating-linear-gradient(135deg,var(--stage-line)_0_1px,transparent_1px_7px)]"
+            style={gap.place}
+          >
+            <span className="hidden h-full items-center justify-center @min-[6rem]:flex">
+              <span className="rounded-xs bg-stage px-1.5 text-[11px] leading-4 text-stage-muted">No readings</span>
+            </span>
+          </div>
         ))}
         <div aria-hidden className="absolute inset-0 opacity-35">
           {chart}

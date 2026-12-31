@@ -4,6 +4,7 @@ From backend/:
     uv run python scripts/e2e_server.py serve   # recreate forgesight_e2e, then serve on port 8001
     uv run python scripts/e2e_server.py replay  # send a short replay through the API and store it
     uv run python scripts/e2e_server.py arrive 5 9.5  # the next 5 minutes of a run, up to 9.5 bar
+                                                      # (third number: minutes missing before)
     uv run python scripts/e2e_server.py quiet   # as if nothing had arrived for an hour
     uv run python scripts/e2e_server.py alerts  # store readings with hot-oil stretches, score them
     uv run python scripts/e2e_server.py leak    # the demonstration's leak, stopped half-way
@@ -198,11 +199,12 @@ def replay(app_url: str) -> None:
     _send(app_url, _made_up(uuid.uuid4(), start, tank=[9.36] * 30, pumping=True))
 
 
-def arrive(app_url: str, minutes: int, bar: float) -> None:
+def arrive(app_url: str, minutes: int, bar: float, missing: int = 0) -> None:
     """Send the next `minutes` of one replay run, which starts at 2020-02-01 06:00 UTC with 8 bar.
 
     The tank's pressure goes in a straight line to `bar`. The compressor pumps while it rises and
-    rests while it falls. web/e2e/stage.spec.ts watches the pages follow.
+    rests while it falls. With `missing` that many minutes before them have no readings.
+    web/e2e/stage.spec.ts watches the pages follow.
     """
     from app.modules.telemetry.models import Reading
 
@@ -219,7 +221,7 @@ def arrive(app_url: str, minutes: int, bar: float) -> None:
     engine.dispose()
     count = minutes * 6
     tank = [round(was + (bar - was) * (i + 1) / count, 3) for i in range(count)]
-    next_time = start + timedelta(seconds=10)
+    next_time = start + timedelta(minutes=missing, seconds=10)
     _send(app_url, _made_up(ARRIVING_RUN, next_time, tank=tank, pumping=bar > was))
 
 
@@ -312,8 +314,10 @@ def main() -> None:
         serve(owner_url, settings.database_url.get_secret_value())
     elif action == "replay":
         replay(settings.database_url.get_secret_value())
-    elif action == "arrive" and len(values) == 2:
-        arrive(settings.database_url.get_secret_value(), int(values[0]), float(values[1]))
+    elif action == "arrive" and len(values) in (2, 3):
+        minutes, bar, *missing = values
+        app_url = settings.database_url.get_secret_value()
+        arrive(app_url, int(minutes), float(bar), *map(int, missing))
     elif action == "quiet":
         quiet(owner_url)
     elif action == "alerts":
