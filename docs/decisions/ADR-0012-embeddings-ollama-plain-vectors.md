@@ -5,7 +5,7 @@ Status: Accepted (2026-12-29)
 search (Postgres full text) found the expected section in the first three for 9 of 12
 answerable dev questions, but gave unanswerable questions the same scores as answerable ones,
 so it cannot say "insufficient evidence" (`docs/ml/retrieval-report.md`). Embedding search
-compares meaning instead of words. The blueprint names pgvector for vector storage. Ollama is
+compares meaning instead of words. The first plan named pgvector for vector storage. Ollama is
 already planned as the optional local LLM runtime (M5), must stay optional
 (`docs/requirements.md`), and is installed on the laptop as a signed Windows application.
 

@@ -4,8 +4,8 @@ Written 2026-12-31 (M9) by a developer, from the texts linked below. Engineering
 advice: they record which questions were asked and why the product is built the way it is.
 
 ## What ForgeSight is, for these questions
-A portfolio project on one laptop. It replays public data from 2020, is connected to no equipment,
-is offered to nobody and has invented user accounts. It gives advice that a person reads; it
+A demonstration on one laptop, with a read-only copy online (ADR-0016). It replays public data from 2020, is connected to no equipment,
+is not offered as a product and has invented user accounts. It gives advice that a person reads; it
 controls nothing and stops nothing.
 
 ## EU AI Act, Regulation (EU) 2024/1689

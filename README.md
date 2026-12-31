@@ -161,8 +161,7 @@ unchanged rows for the demonstration.
 - **Security:** [threat model](docs/security/threat-model.md),
   [access control](docs/security/access-control.md),
   [regulatory notes](docs/security/regulatory-notes.md)
-- **How it was planned:** [blueprint](docs/blueprint.md) (the original vision; decision records take
-  precedence), [milestones](docs/milestones.md), [requirements](docs/requirements.md) and the
+- **How it was planned:** [milestones](docs/milestones.md), [requirements](docs/requirements.md) and the
   [plan of each milestone](docs/plans/)
 
 ## Licence

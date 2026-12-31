@@ -1,7 +1,7 @@
 # ADR-0015: No LangGraph; the investigation workflow is plain code
 Status: Accepted (2026-12-30)
 
-**Context.** The blueprint proposed LangGraph if it gives real control over a multi-step workflow,
+**Context.** The first plan proposed LangGraph if it gives real control over a multi-step workflow,
 and `docs/milestones.md` asked for a decision at M5 about two of its features: steps that wait for
 a person, and runs that resume after a failure. M5 is now built, so the need can be judged on
 working code. LangGraph itself was not tried; this compares its features with what the code needs.

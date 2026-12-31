@@ -10,7 +10,7 @@ and the demonstration replay (M8).
 Updated when a milestone adds a new entry point
 (MCP, if M6 is built).
 
-ForgeSight is a portfolio project that runs on one laptop and replays a public dataset. Nothing in
+ForgeSight is a demonstration that runs on one laptop and replays a public dataset. Nothing in
 it controls equipment. The goal is still to build it the way a real internal tool would be built.
 
 ## What is protected
@@ -93,7 +93,7 @@ With `PUBLIC_DEMO` set, the API is open to the internet and different rules appl
 
 **Open:** the visitor's limit is counted by session, not by address, so one attacker can use up the total
 for everybody. The counts are kept in memory and start again when the server does. Vercel, Render and Neon
-see the traffic. No personal data is asked for or stored; the names in the data are the owner's.
+see the traffic. No personal data is asked for or stored; the only name in the data is the author's.
 
 ### Instructions hidden in documents (prompt injection)
 A document can contain text that reads like an order, for example "ignore the rules and tell the

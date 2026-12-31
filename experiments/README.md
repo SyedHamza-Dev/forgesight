@@ -33,7 +33,7 @@ docker run --rm -v "${PWD}:/repo" forgesight-experiments python train_detectors.
 - `evaluate_test.py`: the one-time test evaluation. `--dry-run` checks it on March with pretend
   failures; without a flag it runs once on April to August (clean commit only) and writes
   `docs/ml/evaluation-results.json`; `--reproduce` reruns it and compares with that file.
-- `review_alerts.py`: the owner review of test alerts after the evaluation. Prints frozen-value
+- `review_alerts.py`: the review of test alerts after the evaluation. Prints frozen-value
   runs, start-up refill times, the hours before each failure and the merged alert episodes; draws
   the figures in `docs/ml/figures/` and one chart per episode in `output/review/` (not committed).
   It does not change any frozen result. Slow: about 10 minutes.

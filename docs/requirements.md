@@ -30,4 +30,4 @@ These apply to every milestone. Added 2026-12-25.
 
 ## Priorities
 Correctness, maintainability and demonstrable functionality over more technologies.
-The owner must be able to explain every major component.
+Every major component must be explainable in plain words.
