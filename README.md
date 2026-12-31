@@ -164,3 +164,7 @@ unchanged rows for the demonstration.
 - **How it was planned:** [blueprint](docs/blueprint.md) (the original vision; decision records take
   precedence), [milestones](docs/milestones.md), [requirements](docs/requirements.md) and the
   [plan of each milestone](docs/plans/)
+
+## Licence
+The code is under the [MIT licence](LICENSE): use it, change it, keep the notice. The dataset and the two
+excerpts from it stay under CC BY 4.0, so name its authors when you use them.
