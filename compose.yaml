@@ -51,7 +51,10 @@ services:
   api:
     <<: *backend
     profiles: [app]
-    command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+    # The web server keeps its connections to the API open and uses them again. A request that
+    # comes just as this side closes an idle one fails (a 500 in the browser), so idle ones stay
+    # open for an hour instead of the usual 5 seconds.
+    command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --timeout-keep-alive 3600
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     healthcheck:

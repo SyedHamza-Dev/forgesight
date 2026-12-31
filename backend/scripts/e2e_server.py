@@ -118,7 +118,9 @@ def serve(owner_url: str, app_url: str) -> None:
         daemon=True,
     ).start()
     # Inside a container the port must be reachable from outside it (web/e2e/backend.ts).
-    uvicorn.run("app.main:app", host=os.environ.get("E2E_HOST", "127.0.0.1"), port=PORT)
+    host = os.environ.get("E2E_HOST", "127.0.0.1")
+    # Idle connections stay open as in compose.yaml, which says why.
+    uvicorn.run("app.main:app", host=host, port=PORT, timeout_keep_alive=3600)
 
 
 def _send(app_url: str, events: list) -> None:

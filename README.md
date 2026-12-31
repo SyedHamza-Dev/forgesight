@@ -105,7 +105,8 @@ docker compose up -d --wait                                  # the database only
 cd backend
 uv sync
 uv run python -m alembic upgrade head
-uv run python -m uvicorn app.main:app --port 8000 --reload   # http://127.0.0.1:8000/docs
+# http://127.0.0.1:8000/docs
+uv run python -m uvicorn app.main:app --port 8000 --reload --timeout-keep-alive 3600
 uv run python -m app.worker                                  # a second terminal
 cd web && npm install && npm run dev                         # a third one: http://localhost:3000
 ```
