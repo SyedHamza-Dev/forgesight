@@ -1,18 +1,25 @@
 # ForgeSight
 
-**When a compressor acts strange, find out why.** ForgeSight replays real sensor data from the air
-compressor of a metro train, points out what is unusual, gathers the evidence and suggests what to
-check. A person makes the decision.
+**Anomaly detection on real sensor data, with evidence and an explanation for every alert.**
+ForgeSight learns what one normal month of a metro train's air compressor looks like, notices when it
+behaves differently, gathers the evidence and suggests what to check. A person makes the decision.
 
-> A personal portfolio project. It replays a public historical dataset
-> ([MetroPT-3](https://archive.ics.uci.edu/dataset/791/metropt+3+dataset)). It is **not** connected to
-> real equipment and cannot control anything.
+| | |
+|---|---|
+| **Data** | 1.5 million real readings, 15 sensors and signals, seven months ([MetroPT-3](https://archive.ics.uci.edu/dataset/791/metropt+3+dataset)) |
+| **Anomaly detection** | Isolation Forest against a rule baseline, on 20 features per five-minute window |
+| **Document search** | Embeddings (`nomic-embed-text`) with a threshold for "not enough evidence" |
+| **Explanations** | A small language model (`llama3.2:3b`) on the laptop; code checks every sentence |
+| **Evaluation** | Rules written first, test data opened once, a comparison with chance, weak results reported too |
+| **Built with** | Python, scikit-learn, pandas, FastAPI, Postgres, Next.js, Ollama, Docker, GitHub Actions |
+
+> A personal portfolio project. It replays a public historical dataset. It is **not** connected to real
+> equipment and cannot control anything.
 
 ![Overview page: the compressor keeps pumping while the pressure in the air tank does not rise, and an alert is active](docs/images/overview.png)
 
 ## What it does
-**1. It notices.** Readings arrive through an API, a worker stores them, and two detectors compare every
-five minutes with a normal February. Three unusual stretches in a row raise an alert, in plain words.
+**1. It notices.** Two detectors compare every five minutes with a normal February. Three unusual stretches in a row raise an alert, in plain words.
 
 ![Alert page: the compressor hardly rested, the oil ran hot and the tank ran low, with a replay of the afternoon](docs/images/alert.png)
 
@@ -25,6 +32,30 @@ reasons. Code checks every sentence and drops those that cite no evidence or cla
 **3. A person decides.** They note what they found and create a maintenance ticket. Around this are
 sign-in, three roles, access per machine and an audit log.
 
+## The machine learning
+**The question:** can one normal month reveal an air leak? Only four failures are reported in the whole
+dataset. That is too few to learn from, so the detectors never see one: they learn normal and flag what
+differs.
+
+1. **Features.** Every five minutes become 20 numbers, such as the lowest tank pressure, the hottest oil
+   and the share of the last hour spent pumping.
+2. **Two detectors.** *Isolation Forest*: 100 random trees, where a window that is separated in few cuts
+   is unusual. *Rule baseline*: how far the strangest feature lies outside February's middle 99%.
+   Without the simple one, nobody could tell whether the model is worth having.
+3. **A split by time.** Trained on February, thresholds chosen on March, tested once on April to August.
+4. **From scores to alerts.** Three unusual windows in a row raise an alert, so one odd reading does not.
+
+![Alerts of both detectors from April to August, with the four reported leaks in grey](docs/images/test-alerts.png)
+
+Both detectors noticed all four leaks, but none before it began. Alerts placed at random hit all four in
+0.9% (Isolation Forest) and 2.0% (rules) of 10,000 simulations. Isolation Forest raised fewer unconfirmed
+alerts, 17 against 24, and noticed the same leaks: a small gain for something harder to explain.
+
+**Read it as one story:** [the notebook, with figures](experiments/story.ipynb), from a normal day to
+what did not work. Behind it: [data exploration](docs/data/exploration-report.md),
+[evaluation protocol](docs/ml/evaluation-protocol.md), [training](docs/ml/validation-report.md) and
+[test report](docs/ml/evaluation-report.md).
+
 ## What the tests showed
 Each part was tested once on data kept aside, under rules written beforehand. Nothing was tuned
 afterwards.
@@ -35,9 +66,6 @@ afterwards.
 | Document search ([report](docs/ml/retrieval-report.md)) | Right section in the first three for 11 of 13 questions; 12 of 17 answer-or-refuse decisions right | A passage is a place to read, not proof. |
 | Explanations ([report](docs/ml/investigation-report.md)) | 115 of 115 sentences cited existing evidence; all important evidence cited in 8 of 10 cases | The model mostly repeats the facts and suggests an air leak in every case. Read the evidence first. |
 
-**The data and the results as one story:** [a notebook with figures](experiments/story.ipynb), from a
-normal day to what did not work.
-
 ## How it is built
 ```text
 dataset -> replayer -> API (FastAPI) -> Postgres -> worker: readings, detectors, explanations
@@ -47,10 +75,13 @@ dataset -> replayer -> API (FastAPI) -> Postgres -> worker: readings, detectors,
 
 One backend, one worker, one database, one web app. Some choices worth a look:
 
+- **Everything runs in Docker.** One command builds and starts the database, the API, the worker and the
+  web app ([compose file](compose.yaml)). The models are trained in a container of their own, so another
+  computer gets the same environment, and scikit-learn stays out of the app.
 - **Nothing is counted twice.** A reading sent again is stored once, and a full replay raises exactly
   the alerts of the evaluation ([event contract](docs/architecture/event-contract.md)).
-- **The model that was tested is the model that runs.** Detectors are stored as JSON and scored by the
-  same code in the experiments and in the worker ([ADR-0011](docs/decisions/ADR-0011-model-files-and-inference.md)).
+- **The model that was tested is the model that runs.** The trained forest is stored as JSON, not as a
+  pickle, and the same code scores it in the experiments and in the worker ([ADR-0011](docs/decisions/ADR-0011-model-files-and-inference.md)).
 - **The language model has no power.** It reads evidence and writes sentences; it calls no tools and
   changes nothing ([ADR-0013](docs/decisions/ADR-0013-local-language-model.md)).
 - **Security from the first milestone:** a restricted database account, permissions checked in the API,
