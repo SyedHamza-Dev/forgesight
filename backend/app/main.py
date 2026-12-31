@@ -21,6 +21,11 @@ from app.modules.tickets import api as tickets_api
 
 # Largest request body accepted for ingestion (a full batch of 1,000 events is about 600 KB).
 MAX_INGEST_BODY = 2 * 1024 * 1024
+# For every other request. The longest is a note of 2,000 characters.
+MAX_BODY = 64 * 1024
+# Not for browsers: descriptions of the API, its state, and the replayer's entrance. They answer on
+# the API's own port, which is open on this computer only, and not through the web app.
+INTERNAL_PATHS = {"docs", "redoc", "openapi.json", "health", "ingest"}
 
 app = FastAPI(title="ForgeSight API")
 app.include_router(identity_api.router)
@@ -37,14 +42,28 @@ app.include_router(tickets_api.router)
 
 
 @app.middleware("http")
-async def limit_ingest_body(request: Request, call_next):
+async def limit_body(request: Request, call_next):
     # Checked before the body is read. The server reads exactly Content-Length bytes.
-    if request.url.path.startswith("/ingest") and request.method == "POST":
-        length = request.headers.get("content-length")
-        if length is None or not length.isdigit():
+    ingest = request.url.path.startswith("/ingest") and request.method == "POST"
+    length = request.headers.get("content-length")
+    if length is None:
+        # Without either header a request has no body.
+        if ingest or "transfer-encoding" in request.headers:
             return JSONResponse({"detail": "Content-Length is required."}, status_code=411)
-        if int(length) > MAX_INGEST_BODY:
-            return JSONResponse({"detail": "Request body is too large."}, status_code=413)
+    elif not length.isdigit():
+        return JSONResponse({"detail": "Content-Length is required."}, status_code=411)
+    elif int(length) > (MAX_INGEST_BODY if ingest else MAX_BODY):
+        return JSONResponse({"detail": "Request body is too large."}, status_code=413)
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def close_internal_paths(request: Request, call_next):
+    # The web server adds this header to everything it forwards and a browser cannot take it away.
+    # Checked here and not in the web server, because here the path is already decoded.
+    first = request.url.path.lstrip("/").split("/", 1)[0]
+    if "x-forwarded-host" in request.headers and first in INTERNAL_PATHS:
+        return JSONResponse({"detail": "Not Found"}, status_code=404)
     return await call_next(request)
 
 
@@ -58,6 +77,9 @@ async def add_request_id(request: Request, call_next):
     request.state.request_id = uuid.uuid4().hex
     response = await call_next(request)
     response.headers["X-Request-ID"] = request.state.request_id
+    # The web server sets its own headers on pages only (web/next.config.ts).
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
     return response
 
 

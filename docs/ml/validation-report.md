@@ -25,7 +25,7 @@ all 14,723 February and March windows its scores differ from scikit-learn 1.10.0
 In 32 February windows the idle pressure slope could not be measured (under 5 minutes of
 continuous idle time in the past hour); the February median is used there.
 
-## Features (21 per window)
+## Features (20 per window)
 - Means, maxima or minima of TP2, TP3, H1, DV pressure, reservoir pressure, motor current and
   oil temperature in the window.
 - Share of rows with each digital signal on: COMP, DV_eletric, Towers, MPG, LPS, Pressure_switch.

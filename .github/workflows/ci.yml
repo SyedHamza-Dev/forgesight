@@ -77,7 +77,9 @@ jobs:
       - run: cp .env.example .env
       - run: docker compose --profile app up -d --build --wait --wait-timeout 180
       - name: The web app reaches the API, and the API the database
-        run: curl --fail --silent http://localhost:3000/api/health | grep '"database":"ok"'
+        run: |
+          curl --fail --silent http://localhost:8000/health | grep '"database":"ok"'
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:3000/api/auth/me)" = 401
       - run: docker compose exec -T api python -m app.cli import-documents
       - if: failure()
         run: docker compose --profile app logs

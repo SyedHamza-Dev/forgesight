@@ -120,4 +120,5 @@ audit rows, not update or delete them. Retention is a configurable prototype set
 - Resource exhaustion from uploads or repeated investigations.
 
 ## Privacy and regulation (engineering notes, not legal advice)
-Demo uses invented user accounts. Regulatory assessment is written at M9 from current primary sources.
+Demo uses invented user accounts. Which rules a real deployment would have to look at:
+[regulatory notes](regulatory-notes.md).

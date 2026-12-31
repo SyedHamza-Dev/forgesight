@@ -1,58 +1,57 @@
 # System overview
 
 ```text
-Replayer (CLI) --HTTP--> API (FastAPI) --publisher interface--> inbox table
-                              |                                     |
-Next.js web <--REST / SSE-----+                                     v
-                              |                                  Worker
-                         tool layer  <---- MCP (optional)     (ingest, detect,
-                              |                              alerts, doc jobs)
-                         PostgreSQL + pgvector  <-------------------+
-                              ^
-                 Ollama (local, explanation only)
+Replayer (CLI) --HTTP, ingest key--> API (FastAPI) --publisher interface--> inbox table
+                                      ^        |                                |
+Browser --> Web (Next.js) --/api/*----+        v                                v
+                                          PostgreSQL <------------------- Worker
+                                      |                    (store, detect, alerts, explanations)
+                                      |                                         |
+                                      +---- questions ---> Ollama <--- evidence-+
+                                                    (local, optional)
 ```
 
 ## Processes
-- **api**: HTTP, authentication, authorization, audit.
-- **worker**: same codebase, separate process. Takes jobs from Postgres with `FOR UPDATE SKIP LOCKED`.
-- **web**: Next.js. Holds no business rules; the API enforces every permission.
-- **replayer**: CLI that reads the dataset and posts events with a service credential.
+- **web**: Next.js. Shows and never decides: the API enforces every permission. The browser talks
+  only to it; it forwards `/api/*`, so the session cookie stays first-party (ADR-0008).
+- **api**: HTTP, sign-in, permissions, audit, search in documents.
+- **worker**: same code as the API, separate process. Moves readings from the inbox into their
+  table, scores each finished 5-minute window, opens and closes alerts, and writes the explanations
+  of investigations one at a time. Jobs are taken from Postgres with `FOR UPDATE SKIP LOCKED`.
+- **replayer** and **demo**: command-line programs that read the dataset, or an excerpt of it, and
+  send it like a machine would.
+- **PostgreSQL**: everything that is stored, including the vectors for search by meaning (plain
+  arrays, ADR-0012). The API and the worker use a role that cannot change the tables or the audit log.
+- **Ollama**: two small language models on the same computer, outside Docker. Without it search uses
+  keywords and an investigation shows its evidence without an explanation.
+
+An open page asks for new readings once a second while they arrive (ADR-0010).
 
 ## Modules
-`identity`, `audit`, `assets`, `telemetry`, `detection`, `alerts`, `knowledge`,
-`investigations`, `tickets`. A module calls another module's service functions, not its tables.
+`identity`, `audit`, `assets`, `telemetry`, `detection`, `alerts`, `knowledge`, `investigations`,
+`tickets`, `overview` in `backend/app/modules/`. Each owns its tables; some read another's directly
+where a query needs both, for example `alerts` reads the stored readings.
 
-## Proposed layout
+## Folders
 ```text
-backend/{app/modules, app/worker, app/mcp, migrations, tests}
-web/
-replayer/
-experiments/
-compose.yaml   (database, migrations, API, worker, web; Ollama stays outside)
-docs/
-data/          (git-ignored)
+backend/       API, worker, command line, migrations, tests, models, demonstration documents
+web/           pages, components, browser tests
+experiments/   dataset exploration, training and evaluation; its own Python project
+docs/          plans, decisions, reports
+data/          the downloaded dataset (not in Git)
+compose.yaml   database, migrations, API, worker, web
 ```
 
-## Investigation flow
-1. Check the caller's permission for the machine.
-2. Code collects evidence: readings around the alert, alert history, model output and version, manual passages.
-3. Code validates it (time range, freshness, gaps) and records what is missing.
-4. The LLM explains that evidence package and cites evidence IDs.
-5. Code rejects citations to IDs that are not in the package. This does not prove the text is
-   correct, so the UI shows evidence beside the explanation.
-6. A person decides whether to create a ticket.
+## From a reading to a ticket
+1. Readings arrive through `POST /ingest/events` and wait in the inbox; the worker checks and stores
+   them. A reading that is sent twice is stored once.
+2. Both detectors score each 5-minute window against February. Three unusual windows in a row open
+   an alert (`docs/ml/evaluation-protocol.md`).
+3. A person starts an investigation. Code collects the evidence, checks it and records what is
+   missing (ADR-0005). The package never changes afterwards.
+4. The language model explains that package. Code drops every sentence that cites nothing, cites
+   something that is not there, or claims certainty. This does not prove a sentence right, so the
+   page shows what it rests on and says that nobody checked it.
+5. A person decides, and may write a ticket. Nothing generated is copied into it.
 
-If the LLM is unavailable, the evidence is still shown.
-
-## Local resource plan
-Machine: Intel i5-1245U, 16 GB RAM, Intel Iris Xe (no discrete GPU). Plan for CPU inference.
-Figures below are estimates, not measurements.
-
-| Item | Estimate |
-|---|---|
-| Windows, editor, browser | 6-8 GB |
-| Postgres, API, worker | about 1 GB |
-| Next.js dev server | 1-1.5 GB |
-| Ollama, 3-4B quantized model (only when investigating) | 3-5 GB |
-
-Limit WSL2 memory for Docker. Measure at M1 and again at M4. Model choice follows a benchmark.
+Memory use was measured, not estimated: [resource usage](../operations/resource-usage.md).
