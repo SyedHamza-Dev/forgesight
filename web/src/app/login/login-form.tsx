@@ -52,7 +52,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
       {failure ? (
         <p role="alert" className="flex gap-2 rounded-md bg-critical-subtle px-3 py-2 text-sm text-critical-text">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -65,14 +65,14 @@ export function LoginForm() {
         </p>
       ) : null}
 
-      <div className="grid gap-1.5">
+      <div className="grid gap-2">
         <Label htmlFor="email">Email</Label>
         <Input
           id="email"
           type="email"
           autoComplete="username"
           autoFocus
-          className="h-9"
+          className="h-11"
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={errors.email ? "email-error" : undefined}
           {...register("email")}
@@ -82,13 +82,13 @@ export function LoginForm() {
         ) : null}
       </div>
 
-      <div className="grid gap-1.5">
+      <div className="grid gap-2">
         <Label htmlFor="password">Password</Label>
         <Input
           id="password"
           type="password"
           autoComplete="current-password"
-          className="h-9"
+          className="h-11"
           aria-invalid={errors.password ? true : undefined}
           aria-describedby={errors.password ? "password-error" : undefined}
           {...register("password")}

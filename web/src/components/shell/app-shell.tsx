@@ -1,13 +1,26 @@
 "use client";
 
-import { BookOpen, ChevronsUpDown, ClipboardList, Gauge, LogOut, Menu, ScrollText, Siren, Users } from "lucide-react";
+import {
+  BookOpen,
+  ChevronsUpDown,
+  Fan,
+  LayoutDashboard,
+  LogOut,
+  type LucideIcon,
+  Menu,
+  ScrollText,
+  Siren,
+  Users,
+  Wrench,
+} from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 
 import { Wordmark } from "@/components/brand-mark";
+import { ReplayNotice } from "@/components/replay-notice";
+import { Initial } from "@/components/role-mark";
 import { NavItem, NavSection } from "@/components/shell/nav";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -19,21 +32,20 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ApiError, api } from "@/lib/api";
-import { ROLE_TONE } from "@/lib/roles";
 import type { Role, User } from "@/lib/types";
 
-type Item = { href: string; label: string; icon: typeof Gauge };
-type Section = { label: string; roles: Role[]; items: Item[] };
+type Item = { href: string; label: string; icon: LucideIcon };
+type Section = { label?: string; roles: Role[]; items: Item[] };
 
 // Showing a link is a convenience. Every page and API call checks permission on the server.
 const SECTIONS: Section[] = [
   {
-    label: "Workspace",
     roles: ["operator", "engineer", "admin"],
     items: [
-      { href: "/machines", label: "Machines", icon: Gauge },
+      { href: "/", label: "Overview", icon: LayoutDashboard },
+      { href: "/machines", label: "Machines", icon: Fan },
       { href: "/alerts", label: "Alerts", icon: Siren },
-      { href: "/tickets", label: "Tickets", icon: ClipboardList },
+      { href: "/tickets", label: "Tickets", icon: Wrench },
       { href: "/knowledge", label: "Knowledge", icon: BookOpen },
     ],
   },
@@ -48,7 +60,10 @@ const SECTIONS: Section[] = [
 ];
 
 function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  if (href === "/") return pathname === "/";
+  // An investigation is opened from its alert and has no list of its own.
+  if (href === "/alerts" && pathname.startsWith("/investigations/")) return true;
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function UserMenu({ user }: { user: User }) {
@@ -76,11 +91,9 @@ function UserMenu({ user }: { user: User }) {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="flex w-full items-center gap-2.5 rounded-md p-2 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40"
+          className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40"
         >
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-sm bg-primary text-xs font-medium text-primary-foreground">
-            {user.display_name.slice(0, 1).toUpperCase()}
-          </span>
+          <Initial name={user.display_name} className="size-8 bg-primary text-xs text-primary-foreground" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium">{user.display_name}</span>
             <span className="block truncate text-xs text-muted-foreground capitalize">{user.role}</span>
@@ -89,13 +102,7 @@ function UserMenu({ user }: { user: User }) {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-56">
-        <DropdownMenuLabel className="space-y-1 font-normal">
-          <p className="truncate text-sm font-medium">{user.display_name}</p>
-          <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-          <Badge variant={ROLE_TONE[user.role]} className="capitalize">
-            {user.role}
-          </Badge>
-        </DropdownMenuLabel>
+        <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{user.email}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={signOut} disabled={signingOut}>
           <LogOut aria-hidden /> {signingOut ? "Signing out" : "Sign out"}
@@ -108,18 +115,21 @@ function UserMenu({ user }: { user: User }) {
 function SidebarContent({ user }: { user: User }) {
   const pathname = usePathname();
   return (
-    <div className="flex h-full flex-col gap-6 p-3">
-      <Wordmark className="px-2 pt-1 text-sm" />
-      <nav aria-label="Main" className="flex-1 space-y-5">
-        {SECTIONS.filter((s) => s.roles.includes(user.role)).map((section) => (
-          <NavSection key={section.label} label={section.label}>
+    <div className="flex h-full flex-col gap-7 overflow-y-auto px-3 pt-5 pb-3">
+      <Wordmark className="px-3" />
+      <nav aria-label="Main" className="flex-1 space-y-6">
+        {SECTIONS.filter((s) => s.roles.includes(user.role)).map((section, i) => (
+          <NavSection key={i} label={section.label}>
             {section.items.map((item) => (
               <NavItem key={item.href} {...item} active={isActive(pathname, item.href)} />
             ))}
           </NavSection>
         ))}
       </nav>
-      <UserMenu user={user} />
+      <div className="space-y-3">
+        <ReplayNotice className="px-3" />
+        <UserMenu user={user} />
+      </div>
     </div>
   );
 }
@@ -136,25 +146,34 @@ export function AppShell({ user, children }: { user: User; children: ReactNode }
 
   return (
     <div className="flex flex-1">
-      <aside className="sticky top-8 hidden h-[calc(100dvh-2rem)] w-58 shrink-0 border-r bg-subtle md:block">
+      <a
+        href="#content"
+        className="fixed top-3 left-3 z-50 -translate-y-20 rounded-md bg-primary px-4 py-2 text-primary-foreground shadow-md transition-transform outline-none focus:translate-y-0"
+      >
+        Skip to content
+      </a>
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 md:block">
         <SidebarContent user={user} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="sticky top-8 z-30 flex h-12 items-center gap-2 border-b bg-background/95 px-3 md:hidden">
+        <div className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/90 pr-4 pl-2 backdrop-blur-md md:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Open menu">
-                <Menu />
+                <Menu className="size-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-64 bg-subtle p-0">
+            <SheetContent side="left" className="w-68 bg-background p-0">
               <SheetTitle className="sr-only">Menu</SheetTitle>
               <SidebarContent user={user} />
             </SheetContent>
           </Sheet>
-          <Wordmark className="text-sm" />
+          <Wordmark />
+          <ReplayNotice short className="ml-auto max-w-36 text-right text-[11px] leading-tight [&_svg]:hidden" />
         </div>
-        <main className="flex-1">{children}</main>
+        <main id="content" tabIndex={-1} className="flex-1 outline-none">
+          {children}
+        </main>
       </div>
     </div>
   );

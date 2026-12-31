@@ -1,4 +1,7 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
 
 type Block = { kind: "p" | "ul" | "ol"; items: string[] };
 
@@ -35,14 +38,28 @@ function parse(text: string): Block[] {
   return blocks;
 }
 
-/** Text with **bold** parts; the odd pieces of the split are the bold ones. */
+/** Text with **bold** parts, and a link wherever another document is mentioned ("see DOC-02"). */
 function Inline({ text }: { text: string }) {
-  return text.split(/\*\*(.+?)\*\*/).map((piece, i) => (i % 2 ? <strong key={i}>{piece}</strong> : piece));
+  return text.split(/(\*\*.+?\*\*|\bDOC-\d+\b)/).map((piece, i) => {
+    if (i % 2 === 0) return piece;
+    if (piece.startsWith("**")) {
+      return (
+        <strong key={i} className="font-semibold">
+          {piece.slice(2, -2)}
+        </strong>
+      );
+    }
+    return (
+      <Link key={i} href={`/knowledge/${piece}`} className="text-brand-text underline-offset-2 hover:underline">
+        {piece}
+      </Link>
+    );
+  });
 }
 
-export function PassageText({ text }: { text: string }): ReactNode {
+export function PassageText({ text, className }: { text: string; className?: string }): ReactNode {
   return (
-    <div className="space-y-2 text-sm leading-relaxed">
+    <div className={cn("space-y-3 text-sm leading-relaxed", className)}>
       {parse(text).map((block, i) => {
         if (block.kind === "p") {
           return (
@@ -53,9 +70,15 @@ export function PassageText({ text }: { text: string }): ReactNode {
         }
         const List = block.kind;
         return (
-          <List key={i} className={`space-y-1 pl-5 ${block.kind === "ul" ? "list-disc" : "list-decimal"}`}>
+          <List
+            key={i}
+            className={cn(
+              "space-y-1.5 pl-5 marker:text-muted-foreground",
+              block.kind === "ul" ? "list-disc" : "numeric list-decimal",
+            )}
+          >
             {block.items.map((item, j) => (
-              <li key={j}>
+              <li key={j} className="pl-1">
                 <Inline text={item} />
               </li>
             ))}
@@ -64,6 +87,14 @@ export function PassageText({ text }: { text: string }): ReactNode {
       })}
     </div>
   );
+}
+
+/** A passage as one line of plain text, for a short preview. */
+export function plainText(text: string): string {
+  return parse(text)
+    .flatMap((block) => block.items)
+    .join(" ")
+    .replaceAll("**", "");
 }
 
 /** The id of a passage's section on its document page, so search results can link to it. */

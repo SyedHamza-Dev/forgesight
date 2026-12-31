@@ -12,13 +12,13 @@ test.beforeEach(async ({ page }) => {
 });
 
 const row = (page: import("@playwright/test").Page, name: string) =>
-  page.getByRole("row").filter({ hasText: name });
+  page.getByRole("list", { name: "Users" }).getByRole("listitem").filter({ hasText: name });
 
 test("lists users; your own row has no actions", async ({ page }) => {
   await expect(row(page, OPERATOR.name)).toBeVisible();
   await expect(row(page, ADMIN.name).getByText("(you)")).toBeVisible();
   await expect(row(page, ADMIN.name).getByRole("button", { name: /Actions for/ })).toHaveCount(0);
-  await expect(row(page, ADMIN.name).getByText("All (admin)")).toBeVisible();
+  await expect(row(page, ADMIN.name).getByText("Every machine")).toBeVisible();
 });
 
 test("add user: validates, creates, and reports a duplicate email", async ({ page }) => {
@@ -31,13 +31,12 @@ test("add user: validates, creates, and reports a duplicate email", async ({ pag
 
   await dialog.getByLabel("Name").fill(NEW.name);
   await dialog.getByLabel("Email").fill(NEW.email);
-  await dialog.getByLabel("Role").click();
-  await page.getByRole("option", { name: "engineer" }).click();
+  await dialog.getByRole("group", { name: "Role" }).getByRole("button", { name: "Engineer" }).click();
   await expect(dialog.getByText("Also resolves alerts")).toBeVisible();
   await dialog.getByLabel("Password").fill(PASSWORD);
   await dialog.getByRole("button", { name: "Add user" }).click();
   await expect(page.getByText(`${NEW.name} can now sign in`)).toBeVisible();
-  await expect(row(page, NEW.name).getByText("engineer")).toBeVisible();
+  await expect(row(page, NEW.name).getByText("Engineer", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Add user" }).click();
   await dialog.getByLabel("Name").fill("Someone Else");
@@ -52,14 +51,14 @@ test("change role", async ({ page }) => {
   await page.getByRole("menuitem", { name: "Change role" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: "Save role" })).toBeDisabled();
-  await dialog.getByText("operator", { exact: true }).click();
+  await dialog.getByRole("radio", { name: /^Operator/ }).check();
   await dialog.getByRole("button", { name: "Save role" }).click();
   await expect(page.getByText(`${NEW.name} is now an operator`)).toBeVisible();
-  await expect(row(page, NEW.name).getByText("operator")).toBeVisible();
+  await expect(row(page, NEW.name).getByText("Operator", { exact: true })).toBeVisible();
 });
 
 test("assign machines", async ({ page }) => {
-  await expect(row(page, NEW.name).getByText("None")).toBeVisible();
+  await expect(row(page, NEW.name).getByText("No machines")).toBeVisible();
   await row(page, NEW.name).getByRole("button", { name: /Actions for/ }).click();
   await page.getByRole("menuitem", { name: "Assign machines" }).click();
   const dialog = page.getByRole("dialog");
@@ -89,5 +88,5 @@ test("disable asks first; a disabled user cannot sign in; enable restores", asyn
   await row(page, NEW.name).getByRole("button", { name: /Actions for/ }).click();
   await page.getByRole("menuitem", { name: "Enable account" }).click();
   await expect(page.getByText(`${NEW.name} can sign in again`)).toBeVisible();
-  await expect(row(page, NEW.name).getByText("Active")).toBeVisible();
+  await expect(row(page, NEW.name).getByText("Active", { exact: true })).toBeVisible();
 });

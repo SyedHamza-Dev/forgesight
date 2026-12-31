@@ -1,22 +1,22 @@
-import { Siren } from "lucide-react";
+import { ChevronRight, Siren } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { AlertStatusBadge, UnusualMarks } from "@/components/alert-items";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { formatValue } from "@/components/charts/format";
 import { FilterLinks } from "@/components/filter-links";
 import { PageHeader } from "@/components/page-header";
 import { PageContainer } from "@/components/shell/page-container";
 import { EmptyState } from "@/components/states";
-import { Timestamp } from "@/components/timestamp";
+import { formatClock, formatDay, formatMonth } from "@/components/timestamp";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DETECTORS, NOT_A_DIAGNOSIS, STATUS, formatDuration } from "@/lib/alerts";
+import { DETECTORS, NOT_A_DIAGNOSIS, STATUS, formatDuration, unusualTitle } from "@/lib/alerts";
 import { serverApi } from "@/lib/server/session";
-import type { AlertStatus, AlertSummary } from "@/lib/types";
+import type { AlertStatus, AlertSummary, Overview } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Alerts" };
 
@@ -46,7 +46,77 @@ function href(status: AlertStatus | null, before?: number): string {
   return query ? `/alerts?${query}` : "/alerts";
 }
 
-async function AlertTable({ status, before }: { status: AlertStatus | null; before: number | null }) {
+function StatusFilter({ status, counts }: { status: AlertStatus | null; counts?: Overview["alerts"] }) {
+  const total = counts && counts.new + counts.acknowledged + counts.resolved;
+  return (
+    <FilterLinks
+      label="Status"
+      items={FILTERS.map((f) => ({
+        label: f.label,
+        count: counts && (f.key ? counts[f.key] : total),
+        href: href(f.key),
+        current: f.key === status,
+      }))}
+    />
+  );
+}
+
+async function CountedFilter({ status }: { status: AlertStatus | null }) {
+  const { alerts } = await serverApi<Overview>("/overview");
+  return <StatusFilter status={status} counts={alerts} />;
+}
+
+/** One line per alert on a wide screen; on a tablet and a phone each takes two. */
+const COLUMNS = "md:grid-cols-[auto_minmax(0,1fr)_auto] xl:grid-cols-[auto_minmax(0,1.3fr)_minmax(0,1fr)_10rem_8.5rem_1rem]";
+
+const length = (alert: AlertSummary) => Date.parse(alert.ended_at) - Date.parse(alert.started_at);
+
+function AlertRow({ alert, longest, showMachine }: { alert: AlertSummary; longest: number; showMachine: boolean }) {
+  const { label, icon: Icon } = DETECTORS[alert.detector];
+  return (
+    <li>
+      <Link
+        href={`/alerts/${alert.id}`}
+        className={cn(
+          "group grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-1.5 px-5 py-3.5 transition-colors outline-none hover:bg-subtle focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:ring-inset",
+          COLUMNS,
+        )}
+      >
+        <span className="hidden md:row-span-2 md:block xl:row-span-1">
+          <UnusualMarks unusual={alert.unusual} />
+        </span>
+        <span className="min-w-0">
+          <span className="block font-medium">{unusualTitle(alert.unusual)}</span>
+          <span className="numeric block text-meta text-muted-foreground">
+            {formatDay(alert.started_at, { year: false })}, {formatClock(alert.started_at)}
+            {showMachine ? <span className="code">, {alert.machine_id}</span> : null}
+          </span>
+        </span>
+        <span className="numeric col-start-1 flex flex-col-reverse gap-1.5 text-meta text-muted-foreground md:col-start-2 xl:col-start-auto">
+          <span>{formatDuration(alert.started_at, alert.ended_at)}</span>
+          <span
+            className="hidden h-1.5 min-w-1.5 rounded-full bg-brand/55 xl:block"
+            style={{ width: `${(length(alert) / longest) * 100}%` }}
+            aria-hidden
+          />
+        </span>
+        <span className="col-start-2 flex items-center gap-2 justify-self-end text-meta text-muted-foreground md:col-start-3 xl:col-start-auto xl:justify-self-start">
+          <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden /> {label}
+        </span>
+        <span className="col-start-2 row-start-1 flex flex-wrap justify-end gap-1.5 self-start md:col-start-3 xl:col-start-auto xl:row-start-auto xl:justify-start xl:self-center">
+          {alert.active ? <Badge variant="critical">Active</Badge> : null}
+          <AlertStatusBadge status={alert.status} />
+        </span>
+        <ChevronRight
+          className="hidden size-4 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 xl:block"
+          aria-hidden
+        />
+      </Link>
+    </li>
+  );
+}
+
+async function AlertList({ status, before }: { status: AlertStatus | null; before: number | null }) {
   const params = new URLSearchParams({ limit: String(PAGE_SIZE + 1) });
   if (status) params.set("status", status);
   if (before) params.set("before_id", String(before));
@@ -57,11 +127,11 @@ async function AlertTable({ status, before }: { status: AlertStatus | null; befo
 
   if (shown.length === 0) {
     return (
-      <div className="rounded-md border border-dashed border-border-strong">
+      <div className="panel">
         <EmptyState
           icon={Siren}
           title={before ? "No older alerts" : status ? `No ${STATUS[status].label.toLowerCase()} alerts` : "No alerts yet"}
-          description="An alert is raised when three 5-minute windows in a row score above a detector's threshold. Alerts come from the replayed dataset."
+          description="ForgeSight raises an alert when the readings stay unusual for three 5-minute windows in a row."
           action={
             before || status ? (
               <Button variant="outline" size="sm" asChild>
@@ -74,70 +144,47 @@ async function AlertTable({ status, before }: { status: AlertStatus | null; befo
     );
   }
 
+  const months = Map.groupBy(shown, (alert) => formatMonth(alert.started_at));
+  const longest = Math.max(...shown.map(length), 1);
+  const showMachine = new Set(shown.map((alert) => alert.machine_id)).size > 1;
   return (
-    <div className="space-y-3">
-      <div className="overflow-hidden rounded-md border bg-background">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Raised (dataset time)</TableHead>
-              <TableHead>Detector</TableHead>
-              <TableHead>Duration</TableHead>
-              <TableHead className="text-right">Peak score / threshold</TableHead>
-              <TableHead>Detection</TableHead>
-              <TableHead>Review</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {shown.map((alert) => (
-              <TableRow key={alert.id}>
-                <TableCell className="whitespace-nowrap">
-                  <Link
-                    href={`/alerts/${alert.id}`}
-                    className="underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
-                  >
-                    <Timestamp value={alert.raised_at} seconds={false} />
-                  </Link>
-                  <p className="numeric text-xs text-muted-foreground">{alert.machine_id}</p>
-                </TableCell>
-                <TableCell>{DETECTORS[alert.detector].label}</TableCell>
-                <TableCell className="numeric text-meta">{formatDuration(alert.started_at, alert.ended_at)}</TableCell>
-                <TableCell className="numeric text-right text-meta">
-                  {formatValue(alert.peak_score, 3)} / {formatValue(alert.threshold, 3)}
-                </TableCell>
-                <TableCell>
-                  <Badge variant={alert.active ? "critical" : "neutral"}>{alert.active ? "Active" : "Cleared"}</Badge>
-                </TableCell>
-                <TableCell>
-                  <Badge variant={STATUS[alert.status].tone}>{STATUS[alert.status].label}</Badge>
-                </TableCell>
-              </TableRow>
+    <div className="space-y-6">
+      {[...months].map(([month, items]) => (
+        <section key={month} aria-label={month} className="space-y-2.5">
+          <h2 className="text-meta font-medium text-muted-foreground">{month}</h2>
+          <ul className="panel divide-y overflow-hidden">
+            {items.map((alert) => (
+              <AlertRow key={alert.id} alert={alert} longest={longest} showMachine={showMachine} />
             ))}
-          </TableBody>
-        </Table>
-      </div>
-      <nav aria-label="Alert pages" className="flex items-center justify-end gap-2">
-        {before ? (
-          <Button variant="outline" size="sm" asChild>
-            <Link href={href(status)}>Newest</Link>
-          </Button>
-        ) : null}
-        {hasOlder ? (
-          <Button variant="outline" size="sm" asChild>
-            <Link href={href(status, shown[shown.length - 1].id)}>Older alerts</Link>
-          </Button>
-        ) : null}
-      </nav>
+          </ul>
+        </section>
+      ))}
+      {before || hasOlder ? (
+        <nav aria-label="Alert pages" className="flex items-center justify-center gap-2">
+          {before ? (
+            <Button variant="outline" asChild>
+              <Link href={href(status)}>Newest</Link>
+            </Button>
+          ) : null}
+          {hasOlder ? (
+            <Button variant="outline" asChild>
+              <Link href={href(status, shown[shown.length - 1].id)}>Older alerts</Link>
+            </Button>
+          ) : null}
+        </nav>
+      ) : null}
     </div>
   );
 }
 
-function TableSkeleton() {
+function ListSkeleton() {
   return (
-    <div className="space-y-2" aria-busy="true" aria-label="Loading alerts">
-      <Skeleton className="h-9 w-full" />
-      {[0, 1, 2, 3].map((i) => (
-        <Skeleton key={i} className="h-12 w-full" />
+    <div className="panel divide-y" aria-busy="true" aria-label="Loading alerts">
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <div key={i} className="flex h-[4.25rem] items-center gap-4 px-5">
+          <Skeleton className="h-7 w-23" />
+          <Skeleton className="h-4 w-56" />
+        </div>
       ))}
     </div>
   );
@@ -150,16 +197,12 @@ export default async function Page({ searchParams }: PageProps<"/alerts">) {
   return (
     <PageContainer className="space-y-6">
       <AutoRefresh seconds={REFRESH_SECONDS} />
-      <PageHeader
-        title="Alerts"
-        description={`Newest first, from each machine's latest replay run. ${NOT_A_DIAGNOSIS}`}
-      />
-      <FilterLinks
-        label="Status"
-        items={FILTERS.map((f) => ({ label: f.label, href: href(f.key), current: f.key === status }))}
-      />
-      <Suspense key={`${status}-${before}`} fallback={<TableSkeleton />}>
-        <AlertTable status={status} before={before} />
+      <PageHeader title="Alerts" description={`Times when the compressor behaved unlike February, newest first. ${NOT_A_DIAGNOSIS}`} />
+      <Suspense fallback={<StatusFilter status={status} />}>
+        <CountedFilter status={status} />
+      </Suspense>
+      <Suspense key={`${status}-${before}`} fallback={<ListSkeleton />}>
+        <AlertList status={status} before={before} />
       </Suspense>
     </PageContainer>
   );

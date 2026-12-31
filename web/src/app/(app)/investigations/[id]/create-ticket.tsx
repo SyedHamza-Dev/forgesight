@@ -1,11 +1,12 @@
 "use client";
 
-import { ClipboardList, Loader2 } from "lucide-react";
+import { Loader2, Wrench } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 
 import { FieldError, FormAlert, errorMessage } from "@/components/form-alert";
+import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,7 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { TICKET_PRIORITY } from "@/lib/tickets";
 import type { Ticket, TicketPriority } from "@/lib/types";
@@ -60,18 +61,18 @@ export function CreateTicket({ investigationId }: { investigationId: number }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm">
-          <ClipboardList aria-hidden /> Create ticket
+        <Button>
+          <Wrench aria-hidden /> Create ticket
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Create ticket</DialogTitle>
-          <DialogDescription>Say what should be done, in your own words.</DialogDescription>
+          <DialogDescription>Someone will act on this, so say it in your own words.</DialogDescription>
         </DialogHeader>
-        <form id="create-ticket" onSubmit={submit} noValidate className="space-y-4">
+        <form id="create-ticket" onSubmit={submit} noValidate className="space-y-5">
           {failure ? <FormAlert>{failure}</FormAlert> : null}
-          <div className="grid gap-1.5">
+          <div className="space-y-2">
             <Label htmlFor="ticket-title">Title</Label>
             <Input
               id="ticket-title"
@@ -79,40 +80,27 @@ export function CreateTicket({ investigationId }: { investigationId: number }) {
               onChange={(e) => setTitle(e.target.value)}
               maxLength={150}
               autoComplete="off"
+              placeholder="Check the oil cooler"
               aria-invalid={titleError ? true : undefined}
               aria-describedby={titleError ? "ticket-title-error" : undefined}
             />
             <FieldError id="ticket-title-error" message={titleError} />
           </div>
-          <div className="grid gap-1.5">
+          <div className="space-y-2">
             <Label htmlFor="ticket-note">Work to do</Label>
-            <textarea
+            <Textarea
               id="ticket-note"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={2000}
               rows={4}
+              placeholder="What to do, where, and what to look for"
               aria-invalid={noteError ? true : undefined}
               aria-describedby={noteError ? "ticket-note-error" : undefined}
-              className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
             />
             <FieldError id="ticket-note-error" message={noteError} />
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="ticket-priority">Priority</Label>
-            <Select value={priority} onValueChange={(value) => setPriority(value as TicketPriority)}>
-              <SelectTrigger id="ticket-priority" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(TICKET_PRIORITY).map(([value, option]) => (
-                  <SelectItem key={value} value={value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <Segmented label="Priority" options={TICKET_PRIORITY} value={priority} onChange={setPriority} />
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>

@@ -1,54 +1,60 @@
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 import { EventTimeline, type TimelineLane } from "@/components/charts/event-timeline";
-import { formatTick } from "@/components/charts/format";
-import { timeTicks } from "@/components/charts/scale";
-import { DETECTORS, STATUS } from "@/lib/alerts";
+import { timelineTicks } from "@/components/charts/format";
+import { Section } from "@/components/page-header";
+import { DETECTORS, STATUS, unusualTitle } from "@/lib/alerts";
 import type { AlertSummary, Detector, SeriesResponse } from "@/lib/types";
 
-/** Alerts of the charted replay run over the charted range, one lane per detector. */
-export function AlertTimeline({ alerts, series }: { alerts: AlertSummary[]; series: SeriesResponse }) {
+/** The alerts of the charted replay run that overlap the charted time. */
+export function alertsWithin(alerts: AlertSummary[], series: SeriesResponse): AlertSummary[] {
   const start = Date.parse(series.start);
   const end = Date.parse(series.end);
-  const shown = alerts.filter(
+  return alerts.filter(
     (a) =>
       a.replay_run_id === series.replay_run_id && Date.parse(a.ended_at) >= start && Date.parse(a.started_at) <= end,
   );
+}
+
+/** The same alerts on a timeline, one lane per detector. */
+export function AlertTimeline({ alerts, series }: { alerts: AlertSummary[]; series: SeriesResponse }) {
+  const start = Date.parse(series.start);
+  const end = Date.parse(series.end);
   const lanes: TimelineLane[] = (Object.keys(DETECTORS) as Detector[]).map((detector) => ({
     name: DETECTORS[detector].label,
-    tone: "alert",
-    events: shown
+    tone: "past",
+    events: alerts
       .filter((a) => a.detector === detector)
       .map((a) => ({
-        // Clipped to the range, so an alert that began earlier still shows at the left edge.
-        from: Math.max(Date.parse(a.started_at), start),
-        to: Math.min(Date.parse(a.ended_at), end),
-        label: `Alert ${a.id}, ${STATUS[a.status].label.toLowerCase()}${a.active ? ", active" : ""}`,
+        from: Date.parse(a.started_at),
+        to: Date.parse(a.ended_at),
+        label: `${unusualTitle(a.unusual)} (${a.active ? "active" : STATUS[a.status].label.toLowerCase()})`,
         href: `/alerts/${a.id}`,
+        tone: a.active ? "alert" : undefined,
       })),
   }));
-  const ticks = timeTicks(start, end).map((t) => ({ t, label: formatTick(t, end - start) }));
 
   return (
-    <section className="space-y-3" aria-label="Alerts">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-0.5">
-          <h2 className="text-sm font-semibold">Alerts</h2>
-          <p className="text-xs text-muted-foreground">
-            Over the same dataset time as the trends. Select an alert to open it.
-          </p>
-        </div>
-        <Link href="/alerts" className="text-xs underline underline-offset-2">
-          All alerts
+    <Section
+      title="Alerts"
+      description="Over the same time as the trends."
+      actions={
+        <Link
+          href="/alerts"
+          className="flex items-center gap-1 rounded-md text-meta text-brand-text outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+        >
+          All alerts <ArrowRight className="size-3.5" aria-hidden />
         </Link>
-      </div>
-      <div className="rounded-md border bg-background p-4">
-        {shown.length ? (
-          <EventTimeline start={start} end={end} lanes={lanes} ticks={ticks} />
+      }
+    >
+      <div className="panel p-5">
+        {alerts.length ? (
+          <EventTimeline start={start} end={end} lanes={lanes} ticks={timelineTicks(start, end)} />
         ) : (
-          <p className="text-sm text-muted-foreground">No alerts in this period.</p>
+          <p className="text-muted-foreground">No alerts in this time.</p>
         )}
       </div>
-    </section>
+    </Section>
   );
 }

@@ -22,7 +22,7 @@ async function SignedInShell({ children }: { children: ReactNode }) {
 function ShellFallback() {
   return (
     <div className="flex flex-1" aria-busy="true" aria-label="Loading">
-      <div className="sticky top-8 hidden h-[calc(100dvh-2rem)] w-58 shrink-0 space-y-6 border-r bg-subtle p-5 md:block">
+      <div className="sticky top-0 hidden h-dvh w-60 shrink-0 space-y-8 p-6 md:block">
         <Skeleton className="h-5 w-28" />
         <div className="space-y-2">
           <Skeleton className="h-4 w-full" />

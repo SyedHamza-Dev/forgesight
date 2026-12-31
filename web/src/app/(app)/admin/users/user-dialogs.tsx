@@ -6,6 +6,7 @@ import { type MouseEvent, useState } from "react";
 import { toast } from "sonner";
 
 import { FormAlert, errorMessage } from "@/components/form-alert";
+import { RoleMark } from "@/components/role-mark";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -83,7 +84,7 @@ export function RoleDialog({ user, onClose }: DialogProps) {
           {ROLES.map((option) => (
             <label
               key={option}
-              className="flex cursor-pointer gap-3 rounded-md border p-3 transition-colors hover:bg-accent has-checked:border-brand has-checked:bg-brand-subtle"
+              className="flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-2.5 transition-colors hover:bg-subtle has-checked:border-brand has-checked:bg-brand-subtle has-focus-visible:ring-3 has-focus-visible:ring-ring/40"
             >
               <input
                 type="radio"
@@ -91,10 +92,10 @@ export function RoleDialog({ user, onClose }: DialogProps) {
                 value={option}
                 checked={role === option}
                 onChange={() => setRole(option)}
-                className="mt-0.5 accent-brand"
+                className="size-4 accent-brand outline-none"
               />
-              <span className="space-y-0.5">
-                <span className="block text-sm font-medium capitalize">{option}</span>
+              <span>
+                <RoleMark role={option} className="font-medium" />
                 <span className="block text-xs text-muted-foreground">{ROLE_SUMMARY[option]}</span>
               </span>
             </label>
@@ -147,20 +148,20 @@ export function MachinesDialog({ user, machines, onClose }: DialogProps & { mach
         {machines.length === 0 ? (
           <p className="text-sm text-muted-foreground">No machines exist yet.</p>
         ) : (
-          <fieldset className="space-y-1">
+          <fieldset className="space-y-2">
             <legend className="sr-only">Machines</legend>
             {machines.map((machine) => (
               <label
                 key={machine.id}
-                className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-accent"
+                className="flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-2.5 transition-colors hover:bg-subtle has-data-checked:border-brand has-data-checked:bg-brand-subtle"
               >
                 <Checkbox
                   checked={selected.has(machine.id)}
                   onCheckedChange={(checked) => toggle(machine.id, checked === true)}
                 />
                 <span className="min-w-0">
-                  <span className="block text-sm">{machine.name}</span>
-                  <span className="numeric block text-xs text-muted-foreground">{machine.id}</span>
+                  <span className="block font-medium">{machine.name}</span>
+                  <span className="code block text-muted-foreground">{machine.id}</span>
                 </span>
               </label>
             ))}

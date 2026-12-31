@@ -1,5 +1,6 @@
 "use client";
 
+import { ChartLine, Table2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { formatUtc } from "@/components/timestamp";
@@ -9,10 +10,7 @@ import { formatValue } from "./format";
 import { maxKey, minKey } from "./keys";
 import type { Point, Series } from "./time-series-chart";
 
-/**
- * Frame for a chart with a table view of the same numbers, so no value is reachable only
- * by hovering. The legend appears only when there is more than one series.
- */
+/** Frame for a chart with a table view of the same numbers, so no value is reachable only by hovering. */
 export function ChartCard({
   title,
   unit,
@@ -48,55 +46,48 @@ export function ChartCard({
   const [view, setView] = useState<"chart" | "table">("chart");
 
   return (
-    <section className="rounded-md border bg-background" aria-label={title}>
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2.5">
+    <section className="panel min-w-0" aria-label={title}>
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 pr-3 pl-5">
         <div className="flex min-w-0 items-baseline gap-2">
-          <h3 className="text-sm font-medium">{title}</h3>
+          <h3 className="font-medium">{title}</h3>
           {unit ? <span className="text-xs text-muted-foreground">{unit}</span> : null}
         </div>
-        {series.length > 1 ? (
-          <ul className="flex items-center gap-3" aria-label="Legend">
-            {series.map((s) => (
-              <li key={s.key} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ background: s.color }} />
-                {s.name}
-              </li>
-            ))}
-          </ul>
-        ) : null}
         <div className="ml-auto flex items-center gap-3">
           {meta}
-          <div className="flex rounded-md border p-0.5" role="group" aria-label="View">
-            {(["chart", "table"] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                aria-pressed={view === v}
-                onClick={() => setView(v)}
-                className={cn(
-                  "h-6 rounded-sm px-2 text-xs capitalize transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
-                  view === v
-                    ? "bg-accent font-medium text-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {v}
-              </button>
-            ))}
+          <div className="flex gap-0.5" role="group" aria-label="View">
+            {(["chart", "table"] as const).map((v) => {
+              const Icon = v === "chart" ? ChartLine : Table2;
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={view === v}
+                  aria-label={v === "chart" ? "Chart" : "Table"}
+                  title={v === "chart" ? "Chart" : "Table"}
+                  onClick={() => setView(v)}
+                  className={cn(
+                    "flex size-7 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                    view === v ? "bg-muted text-foreground" : "text-muted-foreground/70 hover:text-foreground",
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden />
+                </button>
+              );
+            })}
           </div>
         </div>
       </header>
 
       {view === "chart" ? (
-        <div className="px-2 pt-3 pb-2">{children}</div>
+        <div className="px-2 pb-3">{children}</div>
       ) : (
-        <div className="max-h-64 overflow-y-auto">
+        <div className="max-h-64 overflow-auto">
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-subtle text-xs text-muted-foreground">
+            <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
               <tr className="border-b">
-                <th className="h-8 px-4 text-left font-medium">Time (UTC)</th>
+                <th className="h-8 px-5 text-left font-medium">Time (UTC)</th>
                 {columns.map((c) => (
-                  <th key={c.key} className="h-8 px-4 text-right font-medium">
+                  <th key={c.key} className="h-8 px-5 text-right font-medium">
                     {c.label}
                     {unit ? ` (${unit})` : ""}
                   </th>
@@ -106,13 +97,13 @@ export function ChartCard({
             <tbody>
               {data.map((p) => (
                 <tr key={p.t} className="border-b last:border-0">
-                  <td className="numeric h-8 px-4 text-meta text-muted-foreground">
+                  <td className="numeric h-8 px-5 text-meta whitespace-nowrap text-muted-foreground">
                     {formatUtc(new Date(p.t))}
                   </td>
                   {columns.map((c) => {
                     const v = p[c.key];
                     return (
-                      <td key={c.key} className="numeric h-8 px-4 text-right text-meta">
+                      <td key={c.key} className="numeric h-8 px-5 text-right text-meta whitespace-nowrap">
                         {v === null || v === undefined ? (
                           <span className="text-muted-foreground">No data</span>
                         ) : (
@@ -127,7 +118,7 @@ export function ChartCard({
           </table>
         </div>
       )}
-      {note ? <p className="border-t px-4 py-2 text-xs text-muted-foreground">{note}</p> : null}
+      {note ? <p className="px-5 pb-4 text-xs text-pretty text-muted-foreground">{note}</p> : null}
     </section>
   );
 }

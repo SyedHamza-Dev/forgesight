@@ -23,22 +23,22 @@ function StateFrame({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 px-6 py-12 text-center",
+        "flex flex-col items-center justify-center gap-4 px-6 py-16 text-center",
         className,
       )}
     >
       <div
         className={cn(
-          "flex size-9 items-center justify-center rounded-md border bg-background shadow-xs",
-          tone === "critical" ? "text-critical-text" : "text-muted-foreground",
+          "flex size-12 items-center justify-center rounded-full",
+          tone === "critical" ? "bg-critical-subtle text-critical-text" : "bg-muted text-muted-foreground",
         )}
       >
-        <Icon className="size-4" aria-hidden />
+        <Icon className="size-5" strokeWidth={1.75} aria-hidden />
       </div>
-      <div className="max-w-sm space-y-1">
-        <p className="text-sm font-medium">{title}</p>
+      <div className="max-w-md space-y-1.5">
+        <p className="display text-base font-semibold">{title}</p>
         {description ? (
-          <p className="text-sm text-muted-foreground">{description}</p>
+          <p className="text-sm text-balance text-muted-foreground">{description}</p>
         ) : null}
       </div>
       {action ? <div className="pt-1">{action}</div> : null}
@@ -60,7 +60,7 @@ export function ErrorState({ requestId, ...props }: StateProps & { requestId?: s
       footer={
         requestId ? (
           <p className="text-xs text-muted-foreground">
-            Request ID <span className="numeric select-all">{requestId}</span>
+            Request ID <span className="code select-all">{requestId}</span>
           </p>
         ) : null
       }

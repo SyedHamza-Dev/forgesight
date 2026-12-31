@@ -26,7 +26,7 @@ export function ChartTooltip({
   within?: string[];
 }) {
   return (
-    <div className="min-w-40 rounded-md border bg-popover px-3 py-2 text-popover-foreground shadow-md">
+    <div className="min-w-44 rounded-lg bg-popover px-3.5 py-2.5 text-popover-foreground shadow-md ring-1 ring-border">
       <p className="numeric pb-1.5 text-xs text-muted-foreground">{formatUtc(new Date(time))}</p>
       <ul className="space-y-1">
         {rows.map((row) => (

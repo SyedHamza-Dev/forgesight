@@ -48,13 +48,21 @@ export type SeriesResponse = {
   start: string;
   end: string;
   bucket_seconds: number;
-  /** A bucket without readings has count 0 and readings null: a gap in the data. */
-  buckets: { time: string; count: number; readings: Record<string, BucketStats> | null }[];
+  /** A bucket without readings has count 0 and null for the rest: a gap in the data. */
+  buckets: {
+    time: string;
+    count: number;
+    readings: Record<string, BucketStats> | null;
+    /** Share of the bucket's readings with the signal active, 0 to 1. */
+    signals: Record<string, number> | null;
+  }[];
 };
 
 export type Detector = "rule_baseline" | "isolation_forest";
 export type AlertStatus = "new" | "acknowledged" | "resolved";
 export type Outcome = "fault_found" | "no_fault_found" | "inconclusive";
+/** Under load too much, oil too hot, tank pressure too low: all compared with February. */
+export type Unusual = "load" | "oil" | "tank";
 
 /** As returned by GET /alerts. started_at, raised_at, ended_at and cleared_at are dataset times. */
 export type AlertSummary = {
@@ -72,6 +80,28 @@ export type AlertSummary = {
   active: boolean;
   peak_score: number;
   status: AlertStatus;
+  /** What was outside February's range; null when the model's limits are unavailable. */
+  unusual: Unusual[] | null;
+};
+
+/** As returned by GET /detection/february: what the detectors learned as normal. */
+export type February = {
+  load_share_median: number;
+  load_share_high: number;
+  oil_max_high_c: number;
+  reservoirs_min_low_bar: number;
+};
+
+/** As returned by GET /overview: counts over the machines the user may see. */
+export type Overview = {
+  readings_checked: number;
+  /** Dataset times; null before anything was checked. */
+  checked_from: string | null;
+  checked_to: string | null;
+  alerts: Record<AlertStatus, number>;
+  active_alerts: number;
+  investigations: number;
+  tickets: Record<TicketStatus, number>;
 };
 
 /** As returned by GET /alerts/{id}. Review times are wall-clock times. */
@@ -99,12 +129,7 @@ export type AlertDetail = AlertSummary & {
     motor_on_share: number;
     oil_max_c: number;
     reservoirs_min_bar: number;
-    february: {
-      load_share_median: number;
-      load_share_high: number;
-      oil_max_high_c: number;
-      reservoirs_min_low_bar: number;
-    } | null;
+    february: February | null;
   } | null;
 };
 
@@ -228,7 +253,7 @@ export type Ticket = TicketSummary & {
   history: TicketChange[];
 };
 
-export const ROLES =["operator", "engineer", "admin"] as const satisfies readonly Role[];
+export const ROLES = ["operator", "engineer", "admin"] as const satisfies readonly Role[];
 
 export const SESSION_COOKIE = "forgesight_session";
 export const CSRF_COOKIE = "forgesight_csrf";

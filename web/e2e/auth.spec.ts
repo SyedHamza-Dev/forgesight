@@ -2,6 +2,20 @@ import { expect, test } from "@playwright/test";
 
 import { ADMIN, OPERATOR, PASSWORD, fillLogin, signIn } from "./helpers";
 
+test("the sign-in page says what this is, and that the data is historical", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { level: 1, name: /When a compressor acts strange/ })).toBeVisible();
+  await expect(page.getByRole("note").filter({ hasText: "Not live equipment." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "MetroPT-3 dataset" })).toBeVisible();
+
+  // The real leak replays by itself; it can be paused and moved.
+  await page.getByRole("button", { name: "Pause the replay" }).click();
+  await expect(page.getByRole("button", { name: "Play the replay" })).toBeVisible();
+  const time = page.getByRole("slider", { name: "Time in the replay" });
+  await time.press("Home");
+  await expect(time).toHaveAttribute("aria-valuetext", /^15 Jul 2020, \d\d:\d\d\. .+, oil \d+ °C, air tank \d+\.\d bar\.$/);
+});
+
 test("a protected page sends you to sign-in and back", async ({ page }) => {
   await page.goto("/admin/users");
   await expect(page).toHaveURL("/login?next=%2Fadmin%2Fusers");
@@ -26,7 +40,7 @@ test("admin sees the Admin section; sign out ends the session", async ({ page })
   await expect(nav.getByRole("link", { name: "Audit log" })).toBeVisible();
 
   await nav.getByRole("link", { name: "Machines" }).click();
-  await expect(page.getByRole("heading", { name: "Machines" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Machines" })).toBeVisible();
 
   await page.getByRole("button", { name: new RegExp(ADMIN.name) }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
@@ -37,8 +51,11 @@ test("admin sees the Admin section; sign out ends the session", async ({ page })
 
 test("operator has no Admin section and is refused admin pages", async ({ page }) => {
   await signIn(page, OPERATOR.email);
-  // Home leads to the machines list until the overview arrives in M8.
-  await expect(page).toHaveURL("/machines");
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Overview" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Users" })).toHaveCount(0);
 
   for (const path of ["/admin/users", "/admin/audit"]) {
@@ -67,4 +84,13 @@ test("on a phone the menu opens in a sheet", async ({ page }) => {
   await fillLogin(page, ADMIN.email);
   await page.getByRole("button", { name: "Open menu" }).click();
   await expect(page.getByRole("dialog").getByRole("link", { name: "Users" })).toBeVisible();
+});
+
+test("a wrong address says so and leads back", async ({ page }) => {
+  await signIn(page, OPERATOR.email);
+  const response = await page.goto("/nothing-here");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await page.getByRole("link", { name: "Go to the overview" }).click();
+  await expect(page).toHaveURL("/");
 });

@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { FieldError, FormAlert, errorMessage } from "@/components/form-alert";
+import { ROLE_OPTIONS } from "@/components/role-mark";
+import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,7 +23,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api } from "@/lib/api";
 import { ROLE_SUMMARY } from "@/lib/roles";
 import { ROLES, type ManagedUser } from "@/lib/types";
@@ -90,43 +91,29 @@ export function NewUserDialog() {
           <DialogTitle>Add user</DialogTitle>
           <DialogDescription>They sign in with this email and password.</DialogDescription>
         </DialogHeader>
-        <form id="new-user" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        <form id="new-user" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
           {failure ? <FormAlert>{failure}</FormAlert> : null}
-          <div className="grid gap-1.5">
+          <div className="space-y-2">
             <Label htmlFor="new-display_name">Name</Label>
             <Input id="new-display_name" autoComplete="off" {...field("display_name")} {...register("display_name")} />
             <FieldError id="new-display_name-error" message={errors.display_name?.message} />
           </div>
-          <div className="grid gap-1.5">
+          <div className="space-y-2">
             <Label htmlFor="new-email">Email</Label>
             <Input id="new-email" type="email" autoComplete="off" {...field("email")} {...register("email")} />
             <FieldError id="new-email-error" message={errors.email?.message} />
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="new-role">Role</Label>
-            <Controller
-              control={control}
-              name="role"
-              render={({ field: { value, onChange } }) => (
-                <>
-                  <Select value={value} onValueChange={onChange}>
-                    <SelectTrigger id="new-role" className="w-full capitalize">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ROLES.map((role) => (
-                        <SelectItem key={role} value={role} className="capitalize">
-                          {role}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">{ROLE_SUMMARY[value]}</p>
-                </>
-              )}
-            />
-          </div>
-          <div className="grid gap-1.5">
+          <Controller
+            control={control}
+            name="role"
+            render={({ field: { value, onChange } }) => (
+              <div className="space-y-2">
+                <Segmented label="Role" options={ROLE_OPTIONS} value={value} onChange={onChange} />
+                <p className="text-xs text-muted-foreground">{ROLE_SUMMARY[value]}</p>
+              </div>
+            )}
+          />
+          <div className="space-y-2">
             <Label htmlFor="new-password">Password</Label>
             <Input
               id="new-password"
