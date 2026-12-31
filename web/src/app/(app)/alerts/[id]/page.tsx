@@ -242,8 +242,8 @@ async function AlertView({ id }: { id: number }) {
               {formatDay(alert.started_at) === formatDay(alert.ended_at) ? "" : ` on ${formatDay(alert.ended_at)}`} (
               {formatDuration(alert.started_at, alert.ended_at)}), noticed by {DETECTORS[alert.detector].label}
             </span>
-            <span className="flex gap-1.5">
-              <AlertStatusBadge status={alert.status} />
+            <span className="flex max-w-full flex-wrap gap-1.5">
+              <AlertStatusBadge status={alert.status} review={alert.review} />
               <Badge variant={alert.active ? "critical" : "neutral"}>{alert.active ? "Active" : "Cleared"}</Badge>
             </span>
           </div>

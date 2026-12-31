@@ -128,6 +128,8 @@ test("alerts: an admin acknowledges, then resolves with an outcome and a note", 
   await expect(page.getByText("Alert acknowledged")).toBeVisible();
   const review = page.getByRole("region", { name: "Review" });
   await expect(review.getByText("Acknowledged by Ayesha Admin")).toBeVisible();
+  // Beside the headline too, with the day.
+  await expect(page.getByText(/^Acknowledged by Ayesha Admin, \d+ \w+ \d{4}$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Acknowledge" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Resolve" }).click();
@@ -144,6 +146,7 @@ test("alerts: an admin acknowledges, then resolves with an outcome and a note", 
   await expect(review.getByText("No fault found")).toBeVisible();
   await expect(review.getByText("Test data: the oil reading was set to 150 °C on purpose.")).toBeVisible();
   await expect(review.getByText("Resolved by Ayesha Admin")).toBeVisible();
+  await expect(page.getByText(/^Resolved by Ayesha Admin, \d+ \w+ \d{4}$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Resolve" })).toHaveCount(0);
 
   await page.goto("/alerts?status=resolved");

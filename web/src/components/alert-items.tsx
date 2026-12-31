@@ -1,17 +1,36 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
-import { formatClock, formatDay } from "@/components/timestamp";
+import { formatClock, formatDay, formatUtc } from "@/components/timestamp";
 import { Badge } from "@/components/ui/badge";
 import { DETECTORS, STATUS, UNUSUAL, formatDuration, unusualTitle } from "@/lib/alerts";
-import type { AlertStatus, AlertSummary, Unusual } from "@/lib/types";
+import type { AlertDetail, AlertStatus, AlertSummary, Unusual } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function AlertStatusBadge({ status, className }: { status: AlertStatus; className?: string }) {
+export function AlertStatusBadge({
+  status,
+  review,
+  className,
+}: {
+  status: AlertStatus;
+  /** Given, the badge also says who set the status and when. */
+  review?: AlertDetail["review"];
+  className?: string;
+}) {
   const { label, tone, icon: Icon } = STATUS[status];
+  const [by, at] =
+    status === "resolved"
+      ? [review?.resolved_by, review?.resolved_at]
+      : status === "acknowledged"
+        ? [review?.acknowledged_by, review?.acknowledged_at]
+        : [];
   return (
-    <Badge variant={tone} className={className}>
-      <Icon aria-hidden /> {label}
+    <Badge variant={tone} className={cn("max-w-full", className)} title={at ? formatUtc(at) : undefined}>
+      <Icon aria-hidden />
+      <span className="truncate">
+        {label}
+        {at ? `${by ? ` by ${by}` : ""}, ${formatDay(at)}` : null}
+      </span>
     </Badge>
   );
 }
